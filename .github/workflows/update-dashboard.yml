@@ -1,0 +1,68 @@
+name: Build and Deploy Daily Dashboard
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*五大海外数据明细.xlsx"
+      - "meiriyuqing.py"
+      - "index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas openpyxl
+
+      - name: Run meiriyuqing.py with latest Excel file
+        run: |
+          LATEST_XLSX=$(ls -1 *五大海外数据明细.xlsx 2>/dev/null | sort | tail -n 1)
+          if [ -z "$LATEST_XLSX" ]; then
+            echo "未找到 *五大海外数据明细.xlsx 文件"
+            exit 1
+          fi
+          echo "使用最新数据文件: $LATEST_XLSX"
+          python -c '
+          import pathlib, re
+          p = pathlib.Path("meiriyuqing.py")
+          code = p.read_text(encoding="utf-8")
+          code = re.sub(r"INPUT_XLSX\s*=\s*\"[^\"]+\"", f"INPUT_XLSX = \"'"$LATEST_XLSX"'\"", code)
+          p.write_text(code, encoding="utf-8")
+          '
+          python meiriyuqing.py
+          ls -lh data.json
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
