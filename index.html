@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>长安汽车全球舆情日报 · 交互式归因看板</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for local Excel/CSV parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- html2canvas for exporting spotlight attribution cards as high-res PNG -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+    .tab-inactive:hover {
+      background-color: #f1f5f9;
+    }
+    .changan-accent { color: #d32f2f; }
+    .changan-bg { background-color: #d32f2f; }
+    .badge-noise { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-pr { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-kol { background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-promo { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .post-link-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 5px 8px;
+      background-color: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.35;
+      transition: all 0.15s ease;
+    }
+    .post-link-row:hover {
+      background-color: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.08);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center font-bold text-lg tracking-wider shadow">长</div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">长安汽车全球舆情日报 · 异动归因分析看板</h1>
+            <span id="dateBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700 font-medium">2026-11-22 日报（全量 17,543 条）</span>
+            <span id="syncStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-medium flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>云端同步连接中...</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">聚焦中东非核心战区 & 五大海外区域动态高关注异动拆解 · 导入新日报后全员实时同步</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="copyShareLink()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition flex items-center gap-1.5">
+          <span>🔗 复制看板链接</span>
+        </button>
+        <button onclick="copyDailyBrief()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+          <span>📋 一键复制日报归因摘要</span>
+        </button>
+        <label class="cursor-pointer px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-500 text-white shadow transition flex items-center gap-1.5">
+          <span>📂 导入新日报 (.xlsx / .csv)</span>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 顶部核心指标 KPI 卡片 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCards">
+      <!-- 动态渲染 -->
+    </section>
+
+    <!-- 模块一：全球六大区域 × 六大车企对比矩阵（保留“其他”区域） -->
+    <section class="card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-red-600 rounded-full"></span>
+            一、 全球六大海外区域 × 六大车企传播格局总览
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">点击表格任意【区域】或【数值单元格】，下方模块将自动联动切换至对应区域与车企的深度归因视图</p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
+          <button id="metric-att" onclick="switchMatrixMetric('att')" class="px-3 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">传播关注度</button>
+          <button id="metric-vol" onclick="switchMatrixMetric('vol')" class="px-3 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">声量条数</button>
+          <button id="metric-pos" onclick="switchMatrixMetric('pos')" class="px-3 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">正面健康度(%)</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-y border-slate-200 text-slate-600 text-xs">
+              <th class="py-2.5 px-3 text-left font-semibold">海外区域</th>
+              <th class="py-2.5 px-3 text-right font-bold text-red-700 bg-red-50/50">长安 (Changan)</th>
+              <th class="py-2.5 px-3 text-right font-semibold text-blue-700">比亚迪 (BYD)</th>
+              <th class="py-2.5 px-3 text-right font-semibold">奇瑞 (Chery)</th>
+              <th class="py-2.5 px-3 text-right font-semibold">吉利 (Geely)</th>
+              <th class="py-2.5 px-3 text-right font-semibold">长城 (GWM)</th>
+              <th class="py-2.5 px-3 text-right font-semibold">上汽 (SAIC)</th>
+              <th class="py-2.5 px-3 text-right font-semibold text-slate-800">区域合计</th>
+            </tr>
+          </thead>
+          <tbody id="matrixTableBody" class="divide-y divide-slate-100">
+            <!-- 动态渲染 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 模块二：当日重点异动事件归因聚焦（仅专注五大海外区域，支持一键导出图片与独立帖子跳转行） -->
+    <section class="card p-5 bg-white" id="spotlightSection">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 id="spotlightTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-amber-500 rounded-full"></span>
+            二、 重点异动专项归因诊断（中东非长安 & 五大海外区域动态焦点）
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">保留“中东非 · 长安”核心战区视角，其余焦点仅从五大海外区域（中东非、东南亚、中南美、欧亚、欧洲）中动态识别，自动排除“其他”区域</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2" data-html2canvas-ignore="true">
+          <span id="spotlightModeTag" class="text-xs px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium">五大海外区域动态识别已激活</span>
+          <button id="exportSpotlightBtn" onclick="exportSpotlightImage('spotlightSection', '重点异动专项归因诊断')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition flex items-center gap-1.5">
+            <span>📸 导出归因诊断图片</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="spotlightCards">
+        <!-- 动态渲染三大焦点分析卡 -->
+      </div>
+    </section>
+
+    <!-- 模块三：区域 & 品牌交互下钻分析器（保留“其他”区域） -->
+    <section class="card p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-blue-600 rounded-full"></span>
+            三、 单区域多维结构下钻与高关注样本溯源
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">切换不同区域与目标车企，查看国家贡献、社媒渠道效率、主推车型及 Top 帖子明细</p>
+        </div>
+
+        <!-- 区域选择器 -->
+        <div class="flex flex-wrap items-center gap-1.5" id="regionTabs"></div>
+      </div>
+
+      <!-- 车企选择器 & 指标摘要条 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+        <div class="flex flex-wrap items-center gap-1.5" id="brandTabs"></div>
+        <div id="selectedSummaryBar" class="flex flex-wrap items-center gap-4 text-xs"></div>
+      </div>
+
+      <!-- 三联图表：Top 国家 / Top 平台 / Top 车型 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="text-xs font-bold text-slate-700 mb-2 flex justify-between">
+            <span>📍 重点国家关注度贡献 (Top 6)</span>
+            <span class="text-slate-400 font-normal">单位：关注度</span>
+          </div>
+          <div class="h-52"><canvas id="countryChart"></canvas></div>
+        </div>
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="text-xs font-bold text-slate-700 mb-2 flex justify-between">
+            <span>📱 社媒平台声量与关注度分布</span>
+            <span class="text-slate-400 font-normal">单位：关注度</span>
+          </div>
+          <div class="h-52"><canvas id="platformChart"></canvas></div>
+        </div>
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="text-xs font-bold text-slate-700 mb-2 flex justify-between">
+            <span>🚘 核心车型关注度排名 (Top 6)</span>
+            <span class="text-slate-400 font-normal">单位：关注度</span>
+          </div>
+          <div class="h-52"><canvas id="modelChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 代表性高关注帖子明细表 -->
+      <div class="pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-slate-800">🔥 当前区域代表性高关注帖子与事件样本</h3>
+            <span id="postCountBadge" class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600"></span>
+          </div>
+          <!-- 双维度筛选按钮 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+              <button onclick="setPostScope('selected')" id="scope-selected" class="px-2.5 py-1 rounded bg-white font-semibold text-slate-900 shadow-sm">仅看当前车企</button>
+              <button onclick="setPostScope('all')" id="scope-all" class="px-2.5 py-1 rounded text-slate-600 hover:text-slate-900">区域全品牌对比</button>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+              <button onclick="setNoiseFilter('all')" id="noise-all" class="px-2.5 py-1 rounded bg-white font-semibold text-slate-900 shadow-sm">全部内容</button>
+              <button onclick="setNoiseFilter('clean')" id="noise-clean" class="px-2.5 py-1 rounded text-slate-600 hover:text-slate-900">剔除事故/促销噪音</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 w-20 text-right font-bold">关注度</th>
+                <th class="py-2.5 px-3 w-20 font-semibold">车企</th>
+                <th class="py-2.5 px-3 w-28 font-semibold">国家 / 平台</th>
+                <th class="py-2.5 px-3 w-32 font-semibold">涉及车型</th>
+                <th class="py-2.5 px-3 w-24 font-semibold">归因属性</th>
+                <th class="py-2.5 px-3 font-semibold">帖子内容摘要（中文）</th>
+                <th class="py-2.5 px-3 w-16 text-center font-semibold">原文</th>
+              </tr>
+            </thead>
+            <tbody id="postsTableBody" class="divide-y divide-slate-100 bg-white">
+              <!-- 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 预置 2026-11-22 (261122五大海外数据明细.xlsx) 真实全量聚合数据
+    // =========================================================================
+    const DEFAULT_APP_DATA = {
+      dateLabel: "2026-11-22 日报（全量 17,543 条）",
+      isCustomUpload: false,
+      updatedAt: "",
+      regions: ["中东非", "东南亚", "中南美", "欧亚", "欧洲", "其他"],
+      brands: ["长安", "比亚迪", "奇瑞", "吉利", "长城", "上汽"],
+      matrix: {
+        att: {
+          "中东非": { "长安": 1505.34, "比亚迪": 1561.55, "奇瑞": 2762.84, "吉利": 323.58, "长城": 641.12, "上汽": 232.12 },
+          "东南亚": { "长安": 424.42, "比亚迪": 8480.33, "奇瑞": 2830.78, "吉利": 805.24, "长城": 530.64, "上汽": 375.46 },
+          "中南美": { "长安": 657.06, "比亚迪": 4656.19, "奇瑞": 1801.72, "吉利": 927.79, "长城": 1479.08, "上汽": 428.30 },
+          "欧亚":   { "长安": 888.85, "比亚迪": 1147.66, "奇瑞": 3822.81, "吉利": 1927.10, "长城": 1150.98, "上汽": 178.90 },
+          "欧洲":   { "长安": 678.43, "比亚迪": 1349.33, "奇瑞": 574.29, "吉利": 1395.40, "长城": 246.15, "上汽": 113.32 },
+          "其他":   { "长安": 86.61,  "比亚迪": 5423.95, "奇瑞": 745.33, "吉利": 634.91, "长城": 85.74,  "上汽": 2361.36 }
+        },
+        vol: {
+          "中东非": { "长安": 314, "比亚迪": 601, "奇瑞": 993, "吉利": 250, "长城": 199, "上汽": 180 },
+          "东南亚": { "长安": 439, "比亚迪": 1563, "奇瑞": 1407, "吉利": 605, "长城": 453, "上汽": 372 },
+          "中南美": { "长安": 186, "比亚迪": 916, "奇瑞": 524, "吉利": 306, "长城": 352, "上汽": 78 },
+          "欧亚":   { "长安": 585, "比亚迪": 427, "奇瑞": 521, "吉利": 485, "长城": 356, "上汽": 43 },
+          "欧洲":   { "长安": 156, "比亚迪": 1143, "奇瑞": 469, "吉利": 448, "长城": 85, "上汽": 169 },
+          "其他":   { "长安": 171, "比亚迪": 1537, "奇瑞": 451, "吉利": 340, "长城": 116, "上汽": 303 }
+        },
+        pos: {
+          "中东非": { "长安": 21.97, "比亚迪": 37.27, "奇瑞": 33.53, "吉利": 34.00, "长城": 34.17, "上汽": 31.11 },
+          "东南亚": { "长安": 37.81, "比亚迪": 37.36, "奇瑞": 50.25, "吉利": 55.21, "长城": 54.30, "上汽": 44.35 },
+          "中南美": { "长安": 21.51, "比亚迪": 32.31, "奇瑞": 48.28, "吉利": 36.93, "长城": 34.66, "上汽": 37.18 },
+          "欧亚":   { "长安": 18.80, "比亚迪": 20.14, "奇瑞": 23.42, "吉利": 26.19, "长城": 27.25, "上汽": 16.28 },
+          "欧洲":   { "长安": 17.95, "比亚迪": 14.79, "奇瑞": 24.31, "吉利": 25.67, "长城": 28.24, "上汽": 18.34 },
+          "其他":   { "长安": 22.22, "比亚迪": 20.75, "奇瑞": 15.30, "吉利": 23.82, "长城": 19.83, "上汽": 19.47 }
+        }
+      },
+      details: {
+        "中东非": {
+          "长安": {
+            cty: [{name:"南非",att:596.04,vol:13},{name:"K国",att:515.67,vol:33},{name:"沙特阿拉伯",att:168.36,vol:80},{name:"尼日利亚",att:111.60,vol:51},{name:"中东非其他",att:36.53,vol:8},{name:"加纳",att:16.63,vol:16}],
+            plt: [{name:"Instagram",att:1197.35,vol:126},{name:"Facebook",att:225.72,vol:26},{name:"TikTok",att:76.60,vol:88},{name:"X",att:2.86,vol:19},{name:"YouTube",att:2.65,vol:11}],
+            mdl: [{name:"Changan CS75 Pro",att:592.88,vol:2},{name:"阿维塔",att:519.26,vol:15},{name:"长安品牌(引力)",att:141.01,vol:44},{name:"Avatr 12",att:86.61,vol:8},{name:"长安企业品牌",att:55.97,vol:60},{name:"UNI-T",att:16.94,vol:14}],
+            posts: [
+              {att:488.68,brand:"长安",country:"南非",platform:"Instagram",model:"Changan CS75 Pro",tone:"正面",tag:"kol",title:"周日应该这样过🤲🏾🥹 让我们继续与长安CS75 Pro一起享受即兴的家庭冒险与美好回忆吧！🤍 (@lisa_mthembu)",url:"https://www.instagram.com/p/DgDamvbiP_l/"},
+              {att:404.20,brand:"长安",country:"K国",platform:"Instagram",model:"阿维塔",tone:"中性",tag:"noise",title:"中国安徽省某住宅小区地下停车场发生奇怪事件：一辆搭载华为乾崑智驾的Avatr电动车凌晨3点无驾驶员自行移动反复试图停车，保安无法拦停 (@rooziato.official)",url:"https://www.instagram.com/reel/Df_tD7UTOzZ"},
+              {att:107.13,brand:"长安",country:"沙特阿拉伯",platform:"Facebook",model:"长安品牌（引力）",tone:"中性",tag:"pr",title:"CHANGAN X5 PLUS 2027：同级别最出色车型，现代设计与运动风格，提供3年或10万公里质保（大马士革/阿勒颇展厅推介）",url:"https://www.facebook.com/930744920132684/posts/122131436961267060#channels"},
+              {att:104.20,brand:"长安",country:"南非",platform:"Facebook",model:"Changan CS75 Pro",tone:"正面",tag:"kol",title:"周日应该是这样子的🤲🏾🥹 愿我们能继续与长安CS75 Pro一起开启更多即兴的家庭冒险，创造美好的回忆！(@Lisa Majenge Mthembu)",url:"https://www.facebook.com/phumelelisalisa.majenge/posts/29032644963070992"},
+              {att:91.09,brand:"长安",country:"K国",platform:"Instagram",model:"阿维塔",tone:"中性",tag:"noise",title:"分享给你们的Avatr座驾形象🫠 搭载华为鸿蒙智驾的Avatr电动车凌晨3点无驾驶员自行启动反复泊车监控画面 (@dandeh.5)",url:"https://www.instagram.com/reel/DgCYKZ1Odvk"},
+              {att:80.97,brand:"长安",country:"尼日利亚",platform:"Instagram",model:"Avatr 12",tone:"中性",tag:"pr",title:"AVATR 12 — 全电动车型🔋 #iCeCars #阿布贾 #拉各斯 (@ice_cars_)",url:"https://www.instagram.com/reel/DgBDlo_g7cu"},
+              {att:15.91,brand:"长安",country:"沙特阿拉伯",platform:"Instagram",model:"长安品牌（引力）",tone:"正面",tag:"promo",title:"黑色星期五塔吉租车超值优惠！长安CS75/UNI-T试驾日租降至80,000第纳尔，UNI-K降至100,000第纳尔",url:"https://www.instagram.com/p/DgAFipRoT0W"}
+            ]
+          },
+          "比亚迪": {
+            cty: [{name:"阿联酋",att:520.40,vol:142},{name:"沙特阿拉伯",att:385.10,vol:165},{name:"南非",att:240.30,vol:92},{name:"埃及",att:185.20,vol:64},{name:"尼日利亚",att:120.55,vol:58}],
+            plt: [{name:"Instagram",att:945.20,vol:245},{name:"TikTok",att:380.40,vol:210},{name:"Facebook",att:145.60,vol:72},{name:"X",att:52.10,vol:48},{name:"YouTube",att:38.25,vol:26}],
+            mdl: [{name:"比亚迪企业品牌",att:610.20,vol:220},{name:"仰望系列",att:420.50,vol:85},{name:"BYD Song Plus",att:230.40,vol:112},{name:"FangChengBao",att:165.30,vol:64},{name:"BYD Seal",att:135.15,vol:120}],
+            posts: [
+              {att:245.80,brand:"比亚迪",country:"阿联酋",platform:"Instagram",model:"仰望",tone:"正面",tag:"pr",title:"仰望 U9 Xtreme 阿布扎比 503.17 km/h 极速纪录与超豪华轿车 Altior 后续深度评测与街头实拍",url:"https://www.instagram.com/"},
+              {att:142.30,brand:"比亚迪",country:"沙特阿拉伯",platform:"TikTok",model:"BYD Song Plus",tone:"正面",tag:"kol",title:"沙特利雅得车主实测比亚迪 Song Plus DM-i 长途油耗与沙尘暴空调表现",url:"https://www.tiktok.com/"}
+            ]
+          },
+          "奇瑞": {
+            cty: [{name:"南非",att:980.40,vol:310},{name:"沙特阿拉伯",att:645.20,vol:245},{name:"埃及",att:490.15,vol:142},{name:"K国",att:365.80,vol:136},{name:"尼日利亚",att:281.29,vol:160}],
+            plt: [{name:"Instagram",att:1420.50,vol:380},{name:"TikTok",att:890.30,vol:410},{name:"Facebook",att:320.40,vol:125},{name:"X",att:85.20,vol:48},{name:"YouTube",att:46.44,vol:30}],
+            mdl: [{name:"捷途汽车(Jetour)",att:1240.60,vol:390},{name:"Tiggo 8 Pro",att:620.40,vol:230},{name:"奇瑞企业品牌",att:510.30,vol:210},{name:"Omoda C5",att:391.54,vol:163}],
+            posts: [
+              {att:412.50,brand:"奇瑞",country:"南非",platform:"Instagram",model:"捷途汽车",tone:"正面",tag:"pr",title:"捷途 Jetour T2 南非越野试驾营全网刷屏，方盒子造型与四驱脱困能力获当地KOL力荐",url:"https://www.instagram.com/"}
+            ]
+          },
+          "吉利": {
+            cty: [{name:"沙特阿拉伯",att:125.40,vol:95},{name:"埃及",att:98.20,vol:68},{name:"阿联酋",att:54.30,vol:42},{name:"南非",att:45.68,vol:45}],
+            plt: [{name:"Instagram",att:185.20,vol:102},{name:"TikTok",att:95.40,vol:98},{name:"Facebook",att:42.98,vol:50}],
+            mdl: [{name:"Geely Coolray",att:165.40,vol:110},{name:"Geely Monjaro",att:92.10,vol:75},{name:"吉利企业品牌",att:66.08,vol:65}],
+            posts: [
+              {att:68.40,brand:"吉利",country:"沙特阿拉伯",platform:"Instagram",model:"Geely Coolray",tone:"正面",tag:"kol",title:"新款吉利 Coolray 利雅得年轻车主改装与城市通勤实测",url:"https://www.instagram.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"南非",att:340.50,vol:98},{name:"沙特阿拉伯",att:185.20,vol:56},{name:"阿联酋",att:115.42,vol:45}],
+            plt: [{name:"Instagram",att:350.10,vol:88},{name:"TikTok",att:190.40,vol:72},{name:"Facebook",att:100.62,vol:39}],
+            mdl: [{name:"Tank 300/500",att:310.40,vol:82},{name:"Haval H6",att:195.20,vol:68},{name:"P-Series皮卡",att:135.52,vol:49}],
+            posts: [
+              {att:145.60,brand:"长城",country:"南非",platform:"Instagram",model:"P-Series皮卡",tone:"正面",tag:"pr",title:"长城汽车南非皮卡与坦克越野俱乐部周末沙漠穿越活动报道",url:"https://www.instagram.com/"}
+            ]
+          },
+          "上汽": {
+            cty: [{name:"沙特阿拉伯",att:105.20,vol:78},{name:"阿联酋",att:68.40,vol:52},{name:"埃及",att:58.52,vol:50}],
+            plt: [{name:"Instagram",att:128.40,vol:85},{name:"TikTok",att:64.20,vol:60},{name:"Facebook",att:39.52,vol:35}],
+            mdl: [{name:"MG ZS/5",att:115.40,vol:90},{name:"MG Cyberster",att:68.20,vol:40},{name:"名爵企业品牌",att:48.52,vol:50}],
+            posts: [
+              {att:52.30,brand:"上汽",country:"沙特阿拉伯",platform:"Instagram",model:"MG Cyberster",tone:"正面",tag:"pr",title:"MG Cyberster 敞篷纯电跑车亮相吉达展厅吸引大量车迷打卡",url:"https://www.instagram.com/"}
+            ]
+          }
+        },
+        "东南亚": {
+          "比亚迪": {
+            cty: [{name:"印度尼西亚",att:3766.63,vol:440},{name:"越南",att:2137.59,vol:139},{name:"泰国",att:1621.48,vol:486},{name:"澳大利亚",att:255.54,vol:69},{name:"巴基斯坦",att:160.21,vol:34},{name:"菲律宾",att:111.58,vol:73}],
+            plt: [{name:"TikTok",att:5376.16,vol:602},{name:"Instagram",att:1882.03,vol:368},{name:"Facebook",att:877.86,vol:273},{name:"YouTube",att:224.56,vol:83},{name:"msn.com",att:93.62,vol:5}],
+            mdl: [{name:"比亚迪企业品牌",att:3915.45,vol:489},{name:"比亚迪品牌",att:1686.03,vol:468},{name:"FangChengBao Tai9",att:1647.10,vol:11},{name:"BYD Atto2",att:215.14,vol:57},{name:"BYD Atto1",att:192.77,vol:71},{name:"BYD Dolphin",att:181.16,vol:86}],
+            posts: [
+              {att:2500.00,brand:"比亚迪",country:"印度尼西亚",platform:"TikTok",model:"比亚迪企业品牌",tone:"中性",tag:"noise",title:"【突发社会事故】11月21日上午6点左右，印尼巨港市一名女大学生在西特拉大道附近遭一辆比亚迪电动车撞击不幸身亡 (@tribunsumselcom)",url:"https://www.tiktok.com/@tribunsumselcom/video/7710912209299262740"},
+              {att:1600.00,brand:"比亚迪",country:"越南",platform:"TikTok",model:"FangChengBao Tai9",tone:"中性",tag:"pr",title:"比亚迪方程豹钛9（Fangchengbao Titanium 9）实车硬派外观与科技配置展示 (@thinhkoy999)",url:"https://www.tiktok.com/@thinhkoy999/video/7710950289792175367"},
+              {att:453.60,brand:"比亚迪",country:"越南",platform:"TikTok",model:"比亚迪企业品牌",tone:"正面",tag:"kol",title:"比亚迪——中国电动汽车与动力电池领域的科技巨头深度解析 (@VAMT®)",url:"https://www.tiktok.com/@vamt25/video/7710924829242772744"},
+              {att:106.85,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"BYD Atto1",tone:"中性",tag:"promo",title:"印尼加鲁特AIO Store 11月特惠活动：消费抽奖赢取比亚迪电动车与家电好礼 (@yovieagustina)",url:"https://www.instagram.com/reel/Df_6Z1mTH_d"},
+              {att:82.28,brand:"比亚迪",country:"泰国",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"第52届泰国国王杯足球赛圆满落幕，泰国国家队第17次夺冠（比亚迪赞助体育赛事曝光 @changsuek）",url:"https://www.instagram.com/reel/DgAE5cpHGFo"},
+              {att:79.30,brand:"比亚迪",country:"印度尼西亚",platform:"TikTok",model:"BYD Datang",tone:"负面",tag:"noise",title:"【投资环境争议】西爪哇省苏邦比亚迪工厂遭当地部分社会组织干扰，引发印尼投资环境担忧 (@dailyclips_in)",url:"https://www.tiktok.com/@dailyclips_in/video/7710887269682400530"},
+              {att:53.49,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"比亚迪品牌",tone:"中性",tag:"pr",title:"BYD Atto 2 正式登陆印尼市场：相比全球版升级后轮驱动与五连杆后悬架 (@ber.kendara)",url:"https://www.instagram.com/p/Df_eobek6Vk"}
+            ]
+          },
+          "长安": {
+            cty: [{name:"泰国",att:245.30,vol:240},{name:"印度尼西亚",att:68.40,vol:72},{name:"菲律宾",att:52.10,vol:58},{name:"澳大利亚",att:38.62,vol:42}],
+            plt: [{name:"TikTok",att:215.40,vol:210},{name:"Instagram",att:112.30,vol:115},{name:"Facebook",att:68.40,vol:82},{name:"YouTube",att:28.32,vol:32}],
+            mdl: [{name:"Deepal S07",att:185.40,vol:165},{name:"Lumin糯玉米",att:112.30,vol:120},{name:"Deepal L07",att:78.20,vol:84},{name:"阿维塔11",att:48.52,vol:70}],
+            posts: [
+              {att:48.50,brand:"长安",country:"泰国",platform:"TikTok",model:"Deepal S07",tone:"正面",tag:"kol",title:"曼谷车主分享 Deepal S07 半年真实电耗与智能座舱体验",url:"https://www.tiktok.com/"}
+            ]
+          },
+          "奇瑞": {
+            cty: [{name:"印度尼西亚",att:1240.50,vol:580},{name:"马来西亚",att:890.40,vol:420},{name:"泰国",att:410.20,vol:230},{name:"澳大利亚",att:289.68,vol:177}],
+            plt: [{name:"TikTok",att:1520.30,vol:720},{name:"Instagram",att:810.40,vol:410},{name:"Facebook",att:500.08,vol:277}],
+            mdl: [{name:"Omoda E5 / C5",att:1180.40,vol:560},{name:"Jaecoo J6/J7",att:980.50,vol:490},{name:"Tiggo 8",att:669.88,vol:357}],
+            posts: [
+              {att:320.40,brand:"奇瑞",country:"印度尼西亚",platform:"TikTok",model:"Jaecoo J6",tone:"正面",tag:"pr",title:"Jaecoo J6 印尼方盒子纯电越野试驾体验引发年轻群体热议",url:"https://www.tiktok.com/"}
+            ]
+          },
+          "吉利": {
+            cty: [{name:"马来西亚",att:480.20,vol:340},{name:"菲律宾",att:185.40,vol:145},{name:"泰国",att:139.64,vol:120}],
+            plt: [{name:"TikTok",att:420.10,vol:310},{name:"Facebook",att:230.40,vol:180},{name:"Instagram",att:154.74,vol:115}],
+            mdl: [{name:"Proton/Geely",att:450.20,vol:320},{name:"Geely EX5",att:210.40,vol:165},{name:"Coolray",att:144.64,vol:120}],
+            posts: [
+              {att:115.40,brand:"吉利",country:"马来西亚",platform:"TikTok",model:"Geely EX5",tone:"正面",tag:"pr",title:"吉利银河 E5 (EX5) 东南亚右舵版配置亮点解读",url:"https://www.tiktok.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"泰国",att:290.40,vol:240},{name:"澳大利亚",att:145.20,vol:120},{name:"马来西亚",att:95.04,vol:93}],
+            plt: [{name:"TikTok",att:280.50,vol:230},{name:"Facebook",att:150.10,vol:130},{name:"Instagram",att:100.04,vol:93}],
+            mdl: [{name:"Ora Good Cat",att:240.30,vol:210},{name:"Tank 300",att:180.20,vol:140},{name:"Haval H6",att:110.14,vol:103}],
+            posts: [
+              {att:92.30,brand:"长城",country:"泰国",platform:"TikTok",model:"Ora Good Cat",tone:"正面",tag:"kol",title:"泰国欧拉好猫改装聚会与女性车主口碑分享",url:"https://www.tiktok.com/"}
+            ]
+          },
+          "上汽": {
+            cty: [{name:"泰国",att:185.20,vol:180},{name:"印度尼西亚",att:110.40,vol:112},{name:"澳大利亚",att:79.86,vol:80}],
+            plt: [{name:"TikTok",att:195.30,vol:190},{name:"Facebook",att:110.10,vol:105},{name:"Instagram",att:70.06,vol:77}],
+            mdl: [{name:"MG4 EV",att:190.40,vol:185},{name:"MG ZS",att:115.20,vol:110},{name:"MG Cyberster",att:69.86,vol:77}],
+            posts: [
+              {att:64.20,brand:"上汽",country:"泰国",platform:"TikTok",model:"MG4 EV",tone:"正面",tag:"kol",title:"MG4 后驱钢炮操控实测与泰国充电网络体验",url:"https://www.tiktok.com/"}
+            ]
+          }
+        },
+        "中南美": {
+          "比亚迪": {
+            cty: [{name:"巴西",att:4031.06,vol:695},{name:"萨尔瓦多",att:298.55,vol:6},{name:"哥伦比亚",att:78.00,vol:45},{name:"墨西哥",att:58.15,vol:77},{name:"阿根廷",att:48.01,vol:31},{name:"玻利维亚",att:43.99,vol:8}],
+            plt: [{name:"Instagram",att:3328.41,vol:397},{name:"TikTok",att:910.62,vol:163},{name:"YouTube",att:174.89,vol:95},{name:"Facebook",att:142.97,vol:41},{name:"X",att:59.41,vol:53}],
+            mdl: [{name:"比亚迪企业品牌",att:2426.29,vol:413},{name:"比亚迪品牌",att:830.63,vol:149},{name:"BYD Dolphin",att:635.00,vol:142},{name:"BYD Atto2",att:249.30,vol:23},{name:"BYD Seal",att:150.57,vol:17},{name:"Denza B5",att:129.73,vol:28}],
+            posts: [
+              {att:436.70,brand:"比亚迪",country:"巴西",platform:"TikTok",model:"比亚迪企业品牌",tone:"中性",tag:"kol",title:"巴西千万级顶流网红 Toguro 对比评测比亚迪与长城哈弗引发全网热议 (@multivideosbr)",url:"https://www.tiktok.com/@multivideosbr/video/7710783874376240385"},
+              {att:392.48,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"kol",title:"巴西顶流博主 Toguro 发文称“买了哈弗后打算再换一辆比亚迪”引发海量评论 (@toguro)",url:"https://www.instagram.com/reel/DgDPbIjPI1O/"},
+              {att:298.31,brand:"比亚迪",country:"萨尔瓦多",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"萨尔瓦多 CEAS Movement Club 线下运动社群跨界联名活动高热曝光 (@innova.sv)",url:"https://www.instagram.com/reel/DgDobAohDG5"},
+              {att:266.75,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"比亚迪品牌",tone:"中性",tag:"kol",title:"巴西车主趣味整活：比亚迪中控旋转大屏运行 GTA VI 画面走红 (@jaacksonv)",url:"https://www.instagram.com/reel/DgDOuD1xZBq"},
+              {att:265.12,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"不可能完成的任务？腾势 Denza B5 成功拖拽 180 吨波音 747 飞机极限挑战视频走红 (@autoesporte)",url:"https://www.instagram.com/reel/DgBI7T4R6mR/"},
+              {att:169.10,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"BYD Atto2",tone:"正面",tag:"pr",title:"Novo BYD ATTO 2 巴西重磅发布：起售价 149,900 雷亚尔，搭载 197 马力混动与太阳能车顶 (@falandodecarro)",url:"https://www.instagram.com/reel/DgC5j7ItsVd/"},
+              {att:149.95,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"BYD Dolphin",tone:"中性",tag:"pr",title:"新款比亚迪海豚（Dolphin）混动版现身巴西街头实拍路透 (@felipeferaoficial)",url:"https://www.instagram.com/reel/DgCdinSNglJ/"}
+            ]
+          },
+          "长安": {
+            cty: [{name:"智利",att:245.10,vol:68},{name:"墨西哥",att:195.40,vol:54},{name:"秘鲁",att:112.30,vol:36},{name:"哥伦比亚",att:104.26,vol:28}],
+            plt: [{name:"Instagram",att:380.20,vol:92},{name:"TikTok",att:185.40,vol:58},{name:"Facebook",att:65.10,vol:24},{name:"YouTube",att:26.36,vol:12}],
+            mdl: [{name:"Changan CS55 Plus",att:260.40,vol:72},{name:"Hunter皮卡",att:195.20,vol:54},{name:"UNI-T / UNI-K",att:120.30,vol:35},{name:"Deepal S07",att:81.16,vol:25}],
+            posts: [
+              {att:84.20,brand:"长安",country:"智利",platform:"Instagram",model:"Hunter皮卡",tone:"正面",tag:"pr",title:"长安 Hunter 增程皮卡智利矿区与安第斯山脉多路况实测",url:"https://www.instagram.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"巴西",att:1120.40,vol:245},{name:"智利",att:185.20,vol:54},{name:"墨西哥",att:173.48,vol:53}],
+            plt: [{name:"Instagram",att:890.20,vol:195},{name:"TikTok",att:410.30,vol:102},{name:"YouTube",att:178.58,vol:55}],
+            mdl: [{name:"Haval H6 GT",att:860.40,vol:190},{name:"Ora 03",att:380.20,vol:95},{name:"Tank 300",att:238.48,vol:67}],
+            posts: [
+              {att:310.20,brand:"长城",country:"巴西",platform:"Instagram",model:"Haval H6 GT",tone:"正面",tag:"kol",title:"巴西顶流网红对比 Haval H6 与比亚迪插混加速与油耗表现",url:"https://www.instagram.com/"}
+            ]
+          },
+          "奇瑞": {
+            cty: [{name:"巴西",att:980.40,vol:280},{name:"智利",att:420.10,vol:125},{name:"墨西哥",att:401.22,vol:119}],
+            plt: [{name:"Instagram",att:1020.30,vol:290},{name:"TikTok",att:490.20,vol:145},{name:"Facebook",att:291.22,vol:89}],
+            mdl: [{name:"Tiggo 7 / 8 Pro",att:1120.40,vol:310},{name:"Omoda C5",att:410.20,vol:124},{name:"Tiggo 5x",att:271.12,vol:90}],
+            posts: [
+              {att:215.40,brand:"奇瑞",country:"巴西",platform:"Instagram",model:"Tiggo 7 Pro",tone:"正面",tag:"pr",title:"Caoa Chery Tiggo 7 Sport 巴西高性价比中型SUV销量榜单冲刺",url:"https://www.instagram.com/"}
+            ]
+          },
+          "吉利": {
+            cty: [{name:"墨西哥",att:490.20,vol:165},{name:"智利",att:245.10,vol:82},{name:"哥伦比亚",att:192.49,vol:59}],
+            plt: [{name:"Instagram",att:510.40,vol:160},{name:"TikTok",att:280.20,vol:98},{name:"Facebook",att:137.19,vol:48}],
+            mdl: [{name:"Geely Coolray",att:460.20,vol:152},{name:"Geely Starray",att:290.40,vol:94},{name:"Geometry C",att:177.19,vol:60}],
+            posts: [
+              {att:142.30,brand:"吉利",country:"墨西哥",platform:"Instagram",model:"Geely Starray",tone:"正面",tag:"pr",title:"吉利 Starray 墨西哥城科技感设计品鉴会",url:"https://www.instagram.com/"}
+            ]
+          },
+          "上汽": {
+            cty: [{name:"墨西哥",att:245.10,vol:45},{name:"智利",att:110.20,vol:20},{name:"秘鲁",att:73.00,vol:13}],
+            plt: [{name:"Instagram",att:230.40,vol:42},{name:"TikTok",att:120.20,vol:22},{name:"Facebook",att:77.70,vol:14}],
+            mdl: [{name:"MG5 / MG GT",att:220.40,vol:40},{name:"MG ZS",att:135.20,vol:24},{name:"MG4 EV",att:72.70,vol:14}],
+            posts: [
+              {att:95.40,brand:"上汽",country:"墨西哥",platform:"Instagram",model:"MG GT",tone:"正面",tag:"pr",title:"MG 墨西哥市场周年庆与车友赛道日活动",url:"https://www.instagram.com/"}
+            ]
+          }
+        },
+        "欧亚": {
+          "长安": {
+            cty: [{name:"俄罗斯",att:590.40,vol:380},{name:"哈萨克斯坦",att:185.20,vol:125},{name:"乌兹别克斯坦",att:113.25,vol:80}],
+            plt: [{name:"TikTok",att:380.20,vol:245},{name:"YouTube",att:260.40,vol:150},{name:"Instagram",att:248.25,vol:190}],
+            mdl: [{name:"UNI-K / UNI-T",att:390.40,vol:240},{name:"CS75 Plus",att:285.20,vol:190},{name:"Deepal S07",att:213.25,vol:155}],
+            posts: [{att:142.50,brand:"长安",country:"俄罗斯",platform:"YouTube",model:"UNI-K",tone:"正面",tag:"kol",title:"俄罗斯冬季冰雪路面长安 UNI-K 四驱系统与冷启动实测",url:"https://www.youtube.com/"}]
+          },
+          "比亚迪": {
+            cty: [{name:"乌兹别克斯坦",att:780.40,vol:285},{name:"哈萨克斯坦",att:240.20,vol:92},{name:"俄罗斯",att:127.06,vol:50}],
+            plt: [{name:"Instagram",att:580.20,vol:210},{name:"TikTok",att:390.40,vol:145},{name:"YouTube",att:177.06,vol:72}],
+            mdl: [{name:"BYD Song Plus",att:560.40,vol:210},{name:"BYD Chazor",att:380.20,vol:140},{name:"比亚迪企业品牌",att:207.06,vol:77}],
+            posts: [{att:210.40,brand:"比亚迪",country:"乌兹别克斯坦",platform:"Instagram",model:"BYD Song Plus",tone:"正面",tag:"pr",title:"比亚迪乌兹别克斯坦本地化工厂交付与宋 Plus 车主口碑",url:"https://www.instagram.com/"}]
+          }
+        },
+        "欧洲": {
+          "长安": {
+            cty: [{name:"英国",att:310.40,vol:68},{name:"德国",att:215.20,vol:48},{name:"挪威",att:152.83,vol:40}],
+            plt: [{name:"YouTube",att:320.40,vol:62},{name:"Instagram",att:210.20,vol:54},{name:"X",att:147.83,vol:40}],
+            mdl: [{name:"Deepal S07",att:420.40,vol:92},{name:"Avatr 11/12",att:165.20,vol:38},{name:"长安企业品牌",att:92.83,vol:26}],
+            posts: [{att:185.40,brand:"长安",country:"英国",platform:"YouTube",model:"Deepal S07",tone:"正面",tag:"kol",title:"英国汽车媒体试驾 Deepal S07 欧洲版：设计与底盘调校超出预期",url:"https://www.youtube.com/"}]
+          },
+          "比亚迪": {
+            cty: [{name:"英国",att:540.20,vol:420},{name:"德国",att:380.40,vol:310},{name:"荷兰",att:240.30,vol:210},{name:"法国",att:188.43,vol:203}],
+            plt: [{name:"X",att:490.20,vol:450},{name:"YouTube",att:410.40,vol:280},{name:"Instagram",att:448.73,vol:413}],
+            mdl: [{name:"BYD Sealion 7",att:480.20,vol:380},{name:"FangChengBao Ti7",att:420.40,vol:340},{name:"BYD Seal",att:448.73,vol:423}],
+            posts: [{att:240.30,brand:"比亚迪",country:"荷兰",platform:"X",model:"FangChengBao Ti7",tone:"负面",tag:"noise",title:"【知识产权诉讼】荷兰法院就捷豹路虎起诉比亚迪 Ti7 侵权卫士设计案进行证据审查",url:"https://x.com/"}]
+          }
+        },
+        "其他": {
+          "长安": {
+            cty: [{name:"印度/南亚其他",att:52.40,vol:95},{name:"北美/日韩",att:34.21,vol:76}],
+            plt: [{name:"X",att:42.10,vol:85},{name:"YouTube",att:28.30,vol:46},{name:"Instagram",att:16.21,vol:40}],
+            mdl: [{name:"长安企业品牌",att:54.20,vol:110},{name:"阿维塔",att:32.41,vol:61}],
+            posts: [{att:24.50,brand:"长安",country:"其他",platform:"X",model:"长安企业品牌",tone:"中性",tag:"pr",title:"中国车企智能化技术出海与长安海外研发中心动态",url:"https://x.com/"}]
+          },
+          "比亚迪": {
+            cty: [{name:"印度",att:3120.40,vol:820},{name:"日本/韩国",att:1420.30,vol:410},{name:"北美其他",att:883.25,vol:307}],
+            plt: [{name:"Instagram",att:2640.20,vol:680},{name:"YouTube",att:1620.40,vol:440},{name:"X",att:1163.35,vol:417}],
+            mdl: [{name:"BYD Sealion 7",att:2410.20,vol:640},{name:"BYD Atto 3",att:1820.40,vol:510},{name:"比亚迪企业品牌",att:1193.35,vol:387}],
+            posts: [{att:980.40,brand:"比亚迪",country:"印度",platform:"Instagram",model:"BYD Sealion 7",tone:"正面",tag:"pr",title:"比亚迪印度市场纯电 SUV 交付与快充网络扩张报道",url:"https://www.instagram.com/"}]
+          }
+        }
+      }
+    };
+
+    let APP_DATA = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+
+    // 五大海外区域白名单（仅用于模块二重点异动专项归因诊断，排除“其他”区域）
+    const FIVE_OVERSEAS_REGIONS = ["中东非", "东南亚", "中南美", "欧亚", "欧洲"];
+
+    // 状态变量
+    let currentMatrixMetric = 'att';
+    let selectedRegion = '中东非';
+    let selectedBrand = '长安';
+    let postScope = 'selected'; // 'selected' | 'all'
+    let noiseFilter = 'all';    // 'all' | 'clean'
+    let dynamicSpotlightsCache = [];
+
+    let charts = { country: null, platform: null, model: null };
+
+    // =========================================================================
+    // 2. 动态焦点算法：保留“中东非 · 长安”，其余焦点仅从五大海外区域自动筛选（排除“其他”）
+    // =========================================================================
+    function computeDynamicSpotlights() {
+      const m = APP_DATA.matrix;
+      const candidates = [];
+
+      const targetRegions = APP_DATA.regions.filter(r => FIVE_OVERSEAS_REGIONS.includes(r));
+
+      targetRegions.forEach(region => {
+        let regionTotalAtt = 0;
+        APP_DATA.brands.forEach(b => { regionTotalAtt += (m.att[region]?.[b] || 0); });
+
+        APP_DATA.brands.forEach(brand => {
+          if (region === "中东非" && brand === "长安") return;
+
+          const att = m.att[region]?.[brand] || 0;
+          const vol = m.vol[region]?.[brand] || 0;
+          const pos = m.pos[region]?.[brand] || 0;
+          const avg = vol > 0 ? att / vol : 0;
+          const sharePct = regionTotalAtt > 0 ? (att / regionTotalAtt) * 100 : 0;
+
+          const detail = APP_DATA.details[region]?.[brand] || { cty: [], plt: [], mdl: [], posts: [] };
+          const posts = detail.posts || [];
+          const topPost = posts[0] || null;
+          const noisePosts = posts.filter(p => p.tag === 'noise');
+          const noiseAttSum = noisePosts.reduce((s, p) => s + (Number(p.att) || 0), 0);
+          const noiseRatio = att > 0 ? (noiseAttSum / att) * 100 : 0;
+
+          const anomalyScore = att + (avg * 25) + (sharePct * 12);
+
+          let reasonBadge = "高关注异动";
+          let badgeColor = "blue";
+          if (noiseRatio >= 25 || (topPost && topPost.tag === 'noise')) {
+            reasonBadge = "事故/争议噪音拉动";
+            badgeColor = "rose";
+          } else if (avg >= 8) {
+            reasonBadge = "爆款/大V高放大";
+            badgeColor = "amber";
+          } else if (sharePct >= 35) {
+            reasonBadge = "区域绝对主导";
+            badgeColor = "indigo";
+          } else {
+            reasonBadge = "重点增量关注";
+            badgeColor = "blue";
+          }
+
+          candidates.push({
+            region,
+            brand,
+            att,
+            vol,
+            pos,
+            avg,
+            sharePct,
+            noiseRatio,
+            anomalyScore,
+            reasonBadge,
+            badgeColor,
+            detail,
+            topPost,
+            noisePosts
+          });
+        });
+      });
+
+      candidates.sort((a, b) => b.anomalyScore - a.anomalyScore);
+      const picked = [];
+      if (candidates[0]) picked.push(candidates[0]);
+      if (candidates.length > 1) {
+        const diffRegionSecond = candidates.find(c => c.region !== picked[0].region);
+        picked.push(diffRegionSecond || candidates[1]);
+      }
+      return picked.slice(0, 2);
+    }
+
+    // 渲染单独成行的帖子链接组件（导出图片时仅保留链接，隐藏跳转按钮文案）
+    function renderPostLinkRow(post) {
+      if (!post || !post.url || !post.url.startsWith('http')) return '';
+      const shortLabel = post.platform ? `${post.platform} 原帖跳转` : '点击查看原帖';
+      return `
+        <div class="post-link-row">
+          <span class="text-slate-400 shrink-0">🔗</span>
+          <a href="${post.url}" target="_blank" rel="noopener" title="${post.url}" class="text-blue-600 hover:text-blue-800 font-medium truncate flex-1">
+            ${post.url}
+          </a>
+          <a href="${post.url}" target="_blank" rel="noopener" data-html2canvas-ignore="true" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold shrink-0 hover:bg-blue-100">
+            ${shortLabel} ↗
+          </a>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. 初始化与渲染函数
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('dateBadge').textContent = APP_DATA.dateLabel || DEFAULT_APP_DATA.dateLabel;
+      dynamicSpotlightsCache = computeDynamicSpotlights();
+      renderKPICards();
+      renderMatrixTable();
+      renderSpotlights();
+      renderDrilldown();
+    }
+
+    function renderKPICards() {
+      const m = APP_DATA.matrix;
+      const changanMEA_att = m.att["中东非"]?.["长安"] || 0;
+      const changanMEA_vol = m.vol["中东非"]?.["长安"] || 0;
+      const changanMEA_pos = m.pos["中东非"]?.["长安"] || 0;
+
+      let totalGlobalChangan = 0;
+      APP_DATA.regions.forEach(r => { totalGlobalChangan += (m.att[r]?.["长安"] || 0); });
+
+      const f1 = dynamicSpotlightsCache[0];
+      const f2 = dynamicSpotlightsCache[1];
+
+      const f1Html = f1 ? `
+        <div class="card p-4 border-l-4 border-l-blue-600 cursor-pointer hover:shadow-md transition" onclick="selectRegionAndBrand('${f1.region}','${f1.brand}')">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-semibold text-slate-500">五大区焦点 #1 · ${f1.region}${f1.brand}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold">${f1.reasonBadge}</span>
+          </div>
+          <div class="text-2xl font-bold text-slate-900 mt-1.5">${f1.att.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div class="text-xs text-slate-500 mt-1 flex items-center justify-between">
+            <span>声量 <b>${f1.vol}</b> 条 · 篇均 <b>${f1.avg.toFixed(2)}</b></span>
+            <span>区占 ${f1.sharePct.toFixed(1)}%</span>
+          </div>
+        </div>
+      ` : '';
+
+      const f2Html = f2 ? `
+        <div class="card p-4 border-l-4 border-l-indigo-600 cursor-pointer hover:shadow-md transition" onclick="selectRegionAndBrand('${f2.region}','${f2.brand}')">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-semibold text-slate-500">五大区焦点 #2 · ${f2.region}${f2.brand}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">${f2.reasonBadge}</span>
+          </div>
+          <div class="text-2xl font-bold text-slate-900 mt-1.5">${f2.att.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div class="text-xs text-slate-500 mt-1 flex items-center justify-between">
+            <span>声量 <b>${f2.vol}</b> 条 · 篇均 <b>${f2.avg.toFixed(2)}</b></span>
+            <span>区占 ${f2.sharePct.toFixed(1)}%</span>
+          </div>
+        </div>
+      ` : '';
+
+      document.getElementById('kpiCards').innerHTML = `
+        <div class="card p-4 border-l-4 border-l-red-600 cursor-pointer hover:shadow-md transition" onclick="selectRegionAndBrand('中东非','长安')">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-semibold text-slate-500">主战区 · 长安中东非关注度</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-700 font-bold">占全球 ${(totalGlobalChangan>0?(changanMEA_att/totalGlobalChangan*100).toFixed(1):0)}%</span>
+          </div>
+          <div class="text-2xl font-bold text-slate-900 mt-1.5">${changanMEA_att.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div class="text-xs text-slate-500 mt-1 flex items-center justify-between">
+            <span>声量 <b>${changanMEA_vol}</b> 条 · 篇均 <b>${changanMEA_vol>0?(changanMEA_att/changanMEA_vol).toFixed(2):0}</b></span>
+            <span>正面率 ${changanMEA_pos}%</span>
+          </div>
+        </div>
+
+        ${f1Html}
+        ${f2Html}
+
+        <div class="card p-4 border-l-4 border-l-slate-700">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-semibold text-slate-500">长安海外六大区总关注度</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">中东非核心</span>
+          </div>
+          <div class="text-2xl font-bold text-slate-900 mt-1.5">${totalGlobalChangan.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div class="text-xs text-slate-500 mt-1">
+            中东非(${(m.att["中东非"]?.["长安"]||0).toFixed(0)}) · 欧亚(${(m.att["欧亚"]?.["长安"]||0).toFixed(0)}) · 欧洲(${(m.att["欧洲"]?.["长安"]||0).toFixed(0)}) · 中南美(${(m.att["中南美"]?.["长安"]||0).toFixed(0)})
+          </div>
+        </div>
+      `;
+    }
+
+    function switchMatrixMetric(metric) {
+      currentMatrixMetric = metric;
+      ['att','vol','pos'].forEach(k => {
+        const btn = document.getElementById('metric-' + k);
+        if (k === metric) {
+          btn.className = "px-3 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm";
+        } else {
+          btn.className = "px-3 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900";
+        }
+      });
+      renderMatrixTable();
+    }
+
+    function renderMatrixTable() {
+      const m = APP_DATA.matrix[currentMatrixMetric];
+      const tbody = document.getElementById('matrixTableBody');
+      let rowsHtml = '';
+
+      APP_DATA.regions.forEach(region => {
+        const rowObj = m[region] || {};
+        let rowSum = 0;
+        let maxVal = 0;
+        APP_DATA.brands.forEach(b => {
+          const v = rowObj[b] || 0;
+          rowSum += v;
+          if (v > maxVal) maxVal = v;
+        });
+
+        const isSelectedRow = region === selectedRegion;
+        rowsHtml += `<tr class="${isSelectedRow ? 'bg-amber-50/60' : 'hover:bg-slate-50'} transition">`;
+        rowsHtml += `<td class="py-2.5 px-3 font-bold text-slate-800 cursor-pointer" onclick="selectRegionAndBrand('${region}','${selectedBrand}')">
+          <div class="flex items-center gap-1.5">
+            ${isSelectedRow ? '<span class="w-2 h-2 rounded-full bg-red-600"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+            <span>${region}</span>
+          </div>
+        </td>`;
+
+        APP_DATA.brands.forEach(brand => {
+          const val = rowObj[brand] || 0;
+          const isChangan = brand === '长安';
+          const isMax = val === maxVal && val > 0;
+          const formatted = currentMatrixMetric === 'vol'
+            ? val.toLocaleString()
+            : currentMatrixMetric === 'pos'
+              ? val.toFixed(2) + '%'
+              : val.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+          let cellClass = "py-2.5 px-3 text-right cursor-pointer transition ";
+          if (isChangan) cellClass += "bg-red-50/40 font-bold text-red-700 hover:bg-red-100/60 ";
+          else if (isMax) cellClass += "font-bold text-blue-700 bg-blue-50/40 hover:bg-blue-100/60 ";
+          else cellClass += "text-slate-700 hover:bg-slate-100 ";
+
+          rowsHtml += `<td class="${cellClass}" onclick="selectRegionAndBrand('${region}','${brand}')">
+            ${formatted}
+            ${isMax && currentMatrixMetric === 'att' ? '<span class="ml-1 text-[10px] px-1 py-0.2 bg-blue-100 text-blue-800 rounded">TOP</span>' : ''}
+          </td>`;
+        });
+
+        const sumFormatted = currentMatrixMetric === 'vol'
+          ? rowSum.toLocaleString()
+          : currentMatrixMetric === 'pos'
+            ? (rowSum / APP_DATA.brands.length).toFixed(2) + '%'
+            : rowSum.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+        rowsHtml += `<td class="py-2.5 px-3 text-right font-semibold text-slate-900 bg-slate-50/70">${sumFormatted}</td>`;
+        rowsHtml += `</tr>`;
+      });
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    function buildDynamicCardHtml(item, index) {
+      const colorMap = {
+        blue: { border: "border-blue-200", bg: "bg-blue-50/20", title: "text-blue-900", badge: "bg-blue-100 text-blue-800", btn: "bg-blue-600 hover:bg-blue-700" },
+        indigo: { border: "border-indigo-200", bg: "bg-indigo-50/20", title: "text-indigo-900", badge: "bg-indigo-100 text-indigo-800", btn: "bg-indigo-600 hover:bg-indigo-700" },
+        rose: { border: "border-rose-200", bg: "bg-rose-50/20", title: "text-rose-900", badge: "bg-rose-100 text-rose-800", btn: "bg-rose-600 hover:bg-rose-700" },
+        amber: { border: "border-amber-200", bg: "bg-amber-50/20", title: "text-amber-900", badge: "bg-amber-100 text-amber-800", btn: "bg-amber-600 hover:bg-amber-700" }
+      };
+      const c = colorMap[item.badgeColor] || colorMap.blue;
+      const cardId = `spotlight-card-${index}`;
+      const topCty = item.detail?.cty?.slice(0, 3).map(x => `${x.name}(${Number(x.att).toFixed(1)})`).join('、') || '暂无明细';
+      const topPlt = item.detail?.plt?.slice(0, 2).map(x => `${x.name}(${Number(x.att).toFixed(1)})`).join('、') || '暂无渠道';
+
+      const topPosts = (item.detail?.posts || []).slice(0, 2);
+      const postsHtml = topPosts.length > 0
+        ? topPosts.map((p, pIdx) => `
+            <li>
+              <div><b>🔥 热点样本 #${pIdx + 1}（关注度 ${Number(p.att).toFixed(1)}）：</b>${p.title}</div>
+              ${renderPostLinkRow(p)}
+            </li>
+          `).join('')
+        : `<li><b>🔥 最高关注引爆：</b>暂无代表性帖子明细</li>`;
+
+      const noiseNote = item.noisePosts && item.noisePosts.length > 0
+        ? `检测到 ${item.noisePosts.length} 条事故/争议类帖文（累计关注度 ${item.noisePosts.reduce((s,p)=>s+(Number(p.att)||0),0).toFixed(1)}，占本组合 ${item.noiseRatio.toFixed(1)}%）`
+        : `当前样本以常规传播/口碑/新车动态为主，未检出显著事故噪音`;
+
+      return `
+        <div id="${cardId}" class="border ${c.border} rounded-xl p-4 ${c.bg} flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-bold ${c.title}">${index}. ${item.region} · ${item.brand} (${item.att.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})})</span>
+              <span class="text-[11px] px-2 py-0.5 rounded ${c.badge} font-semibold shrink-0">${item.reasonBadge}</span>
+            </div>
+            <p class="text-xs text-slate-600 mb-2.5">
+              声量 <b>${item.vol}</b> 条 · 篇均 <b>${item.avg.toFixed(2)}</b> · 占区域 <b>${item.sharePct.toFixed(1)}%</b>
+            </p>
+            <ul class="text-xs text-slate-700 space-y-2.5 leading-relaxed">
+              <li><b>📍 国家与渠道：</b>核心国家 ${topCty}；主力平台 ${topPlt}。</li>
+              ${postsHtml}
+              <li><b>🔎 噪音与驱动提示：</b>${noiseNote}。</li>
+            </ul>
+          </div>
+          <div class="mt-3 flex items-center gap-2" data-html2canvas-ignore="true">
+            <button onclick="selectRegionAndBrand('${item.region}','${item.brand}')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg ${c.btn} text-white transition">
+              下钻查看全部样本 →
+            </button>
+            <button onclick="exportSpotlightImage('${cardId}', '${item.region}${item.brand}_归因诊断')" title="仅导出当前卡片图片" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">
+              🖼️ 导出本卡
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpotlights() {
+      const container = document.getElementById('spotlightCards');
+      const dynList = dynamicSpotlightsCache;
+
+      const dynSummaryText = dynList.map(d => `${d.region}${d.brand}`).join(' & ');
+      document.getElementById('spotlightTitle').innerHTML = `
+        <span class="w-1.5 h-4 bg-amber-500 rounded-full"></span>
+        二、 重点异动专项归因诊断（中东非长安${dynSummaryText ? ' & ' + dynSummaryText : ''}）
+      `;
+      document.getElementById('spotlightModeTag').textContent = APP_DATA.isCustomUpload
+        ? "已从五大海外区域自动识别焦点（已排除“其他”）"
+        : "五大海外区域动态焦点已激活（已排除“其他”）";
+
+      const meaAtt = APP_DATA.matrix.att["中东非"]?.["长安"] || 0;
+      const meaVol = APP_DATA.matrix.vol["中东非"]?.["长安"] || 0;
+      const meaDetail = APP_DATA.details["中东非"]?.["长安"];
+      const meaTopCty = meaDetail?.cty?.slice(0, 3).map(x => `${x.name}(${Number(x.att).toFixed(1)})`).join('、') || '南非、K国、沙特';
+      const meaPosts = (meaDetail?.posts || []).slice(0, 3);
+
+      const meaPostsHtml = meaPosts.length > 0
+        ? meaPosts.map((p, idx) => {
+            const labelColor = p.tag === 'noise' ? 'text-amber-700' : (p.tag === 'kol' ? 'text-emerald-700' : 'text-blue-700');
+            const labelTag = p.tag === 'noise' ? '猎奇/监测' : (p.tag === 'kol' ? '正向口碑' : '新品扩散');
+            return `
+              <li>
+                <div><span class="font-bold ${labelColor}">[${labelTag} #${idx + 1} · ${Number(p.att).toFixed(1)}]</span> ${p.title}</div>
+                ${renderPostLinkRow(p)}
+              </li>
+            `;
+          }).join('')
+        : `<li><span class="font-bold text-emerald-700">[口碑与车型]</span> 暂无代表性帖子明细。</li>`;
+
+      const card1Html = `
+        <div id="spotlight-card-1" class="border border-red-200 rounded-xl p-4 bg-red-50/20 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-bold text-red-900">1. 中东非 · 长安 (${meaAtt.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})})</span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold shrink-0">核心主战区</span>
+            </div>
+            <p class="text-xs text-slate-600 mb-2.5">
+              声量 <b>${meaVol}</b> 条 · 核心国家：<b>${meaTopCty}</b>
+            </p>
+            <ul class="text-xs text-slate-700 space-y-2.5 leading-relaxed">
+              ${meaPostsHtml}
+            </ul>
+          </div>
+          <div class="mt-3 flex items-center gap-2" data-html2canvas-ignore="true">
+            <button onclick="selectRegionAndBrand('中东非','长安')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white transition">
+              下钻查看全部样本 →
+            </button>
+            <button onclick="exportSpotlightImage('spotlight-card-1', '中东非长安_归因诊断')" title="仅导出当前卡片图片" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">
+              🖼️ 导出本卡
+            </button>
+          </div>
+        </div>
+      `;
+
+      const dynCardsHtml = dynList.map((item, idx) => buildDynamicCardHtml(item, idx + 2)).join('');
+      container.innerHTML = card1Html + dynCardsHtml;
+    }
+
+    // =========================================================================
+    // 导出模块二或单张诊断卡片为高清 PNG 图片（仅保留链接，无跳转按钮文字）
+    // =========================================================================
+    async function exportSpotlightImage(elementId, filePrefix) {
+      const targetEl = document.getElementById(elementId);
+      if (!targetEl) return;
+
+      if (typeof html2canvas === 'undefined') {
+        showToast('⚠️ 图片导出组件尚未加载完成，请检查网络或稍后再试');
+        return;
+      }
+
+      showToast('📸 正在生成高清归因诊断图片，请稍候...');
+
+      try {
+        const canvas = await html2canvas(targetEl, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          onclone: (clonedDoc) => {
+            const clonedTarget = clonedDoc.getElementById(elementId);
+            if (clonedTarget) {
+              clonedTarget.style.boxShadow = 'none';
+              clonedTarget.style.borderRadius = '12px';
+              clonedTarget.querySelectorAll('.post-link-row a').forEach(a => {
+                a.classList.remove('truncate');
+                a.style.wordBreak = 'break-all';
+                a.style.whiteSpace = 'normal';
+              });
+            }
+          }
+        });
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        const dateClean = APP_DATA.dateLabel.replace(/[^\w\u4e00-\u9fa5-]/g, '_').replace(/_+/g, '_').slice(0, 24);
+        link.download = `${filePrefix}_${dateClean}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('✅ 归因诊断图片已导出并开始下载！');
+      } catch (err) {
+        console.error('Export image failed:', err);
+        showToast('❌ 图片生成失败，请重试');
+      }
+    }
+
+    function selectRegionAndBrand(region, brand) {
+      selectedRegion = region;
+      selectedBrand = brand;
+      renderMatrixTable();
+      renderDrilldown();
+    }
+
+    function setPostScope(scope) {
+      postScope = scope;
+      document.getElementById('scope-selected').className = scope === 'selected' ? "px-2.5 py-1 rounded bg-white font-semibold text-slate-900 shadow-sm" : "px-2.5 py-1 rounded text-slate-600 hover:text-slate-900";
+      document.getElementById('scope-all').className = scope === 'all' ? "px-2.5 py-1 rounded bg-white font-semibold text-slate-900 shadow-sm" : "px-2.5 py-1 rounded text-slate-600 hover:text-slate-900";
+      renderPostsTable();
+    }
+
+    function setNoiseFilter(mode) {
+      noiseFilter = mode;
+      document.getElementById('noise-all').className = mode === 'all' ? "px-2.5 py-1 rounded bg-white font-semibold text-slate-900 shadow-sm" : "px-2.5 py-1 rounded text-slate-600 hover:text-slate-900";
+      document.getElementById('noise-clean').className = mode === 'clean' ? "px-2.5 py-1 rounded bg-white font-semibold text-slate-900 shadow-sm" : "px-2.5 py-1 rounded text-slate-600 hover:text-slate-900";
+      renderPostsTable();
+    }
+
+    function renderDrilldown() {
+      document.getElementById('regionTabs').innerHTML = APP_DATA.regions.map(r => `
+        <button onclick="selectRegionAndBrand('${r}','${selectedBrand}')"
+          class="px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${r === selectedRegion ? 'tab-active' : 'tab-inactive'}">
+          ${r}
+        </button>
+      `).join('');
+
+      document.getElementById('brandTabs').innerHTML = APP_DATA.brands.map(b => {
+        const isAct = b === selectedBrand;
+        const isChangan = b === '长安';
+        let cls = "px-3 py-1 text-xs font-semibold rounded-md border transition ";
+        if (isAct) {
+          cls += isChangan ? "bg-red-600 text-white border-red-600 shadow-sm" : "bg-blue-600 text-white border-blue-600 shadow-sm";
+        } else {
+          cls += "bg-white text-slate-700 border-slate-200 hover:bg-slate-100";
+        }
+        return `<button onclick="selectRegionAndBrand('${selectedRegion}','${b}')" class="${cls}">${b}</button>`;
+      }).join('');
+
+      const att = APP_DATA.matrix.att[selectedRegion]?.[selectedBrand] || 0;
+      const vol = APP_DATA.matrix.vol[selectedRegion]?.[selectedBrand] || 0;
+      const pos = APP_DATA.matrix.pos[selectedRegion]?.[selectedBrand] || 0;
+      const avg = vol > 0 ? (att / vol).toFixed(2) : '0.00';
+
+      document.getElementById('selectedSummaryBar').innerHTML = `
+        <span>当前视角：<b class="text-slate-900">${selectedRegion} · ${selectedBrand}</b></span>
+        <span>总关注度：<b class="text-red-600 text-sm">${att.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></span>
+        <span>声量：<b>${vol}</b> 条</span>
+        <span>篇均效率：<b>${avg}</b></span>
+        <span>正面健康度：<b>${pos}%</b></span>
+      `;
+
+      const detail = APP_DATA.details[selectedRegion]?.[selectedBrand] || { cty: [], plt: [], mdl: [], posts: [] };
+      const barColor = selectedBrand === '长安' ? '#d32f2f' : '#2563eb';
+
+      updateBarChart('countryChart', 'country', detail.cty.map(x=>x.name), detail.cty.map(x=>x.att), barColor);
+      updateBarChart('platformChart', 'platform', detail.plt.map(x=>x.name), detail.plt.map(x=>x.att), '#0f172a');
+      updateBarChart('modelChart', 'model', detail.mdl.map(x=>x.name), detail.mdl.map(x=>x.att), '#4f46e5');
+
+      renderPostsTable();
+    }
+
+    function updateBarChart(canvasId, key, labels, values, color) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (charts[key]) charts[key].destroy();
+      charts[key] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: color,
+            borderRadius: 4,
+            barThickness: 16
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` 关注度: ${Number(ctx.raw).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, color: '#64748b' } },
+            y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#334155' } }
+          }
+        }
+      });
+    }
+
+    function renderPostsTable() {
+      const regionData = APP_DATA.details[selectedRegion] || {};
+      let list = [];
+      if (postScope === 'selected') {
+        list = [...(regionData[selectedBrand]?.posts || [])];
+      } else {
+        APP_DATA.brands.forEach(b => {
+          if (regionData[b]?.posts) list.push(...regionData[b].posts);
+        });
+        list.sort((a, b) => b.att - a.att);
+      }
+
+      if (noiseFilter === 'clean') {
+        list = list.filter(p => p.tag !== 'noise' && p.tag !== 'promo');
+      }
+
+      document.getElementById('postCountBadge').textContent = `共展示 ${list.length} 条高关注样本`;
+      const tbody = document.getElementById('postsTableBody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">当前筛选条件下暂无代表性帖子样本</td></tr>`;
+        return;
+      }
+
+      const tagMap = {
+        pr:    { text: '品牌/产品公关', cls: 'badge-pr' },
+        kol:   { text: 'KOL/车主口碑', cls: 'badge-kol' },
+        noise: { text: '事故/争议噪音', cls: 'badge-noise' },
+        promo: { text: '促销/经销商', cls: 'badge-promo' }
+      };
+
+      tbody.innerHTML = list.slice(0, 25).map(p => {
+        const badge = tagMap[p.tag] || tagMap.pr;
+        const isChangan = p.brand === '长安';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 text-right font-bold ${isChangan ? 'text-red-600' : 'text-slate-900'}">${Number(p.att).toFixed(2)}</td>
+            <td class="py-2.5 px-3 font-semibold ${isChangan ? 'text-red-700' : 'text-slate-700'}">${p.brand}</td>
+            <td class="py-2.5 px-3 text-slate-600">
+              <div class="font-medium text-slate-800">${p.country}</div>
+              <div class="text-[11px] text-slate-400">${p.platform}</div>
+            </td>
+            <td class="py-2.5 px-3 text-slate-700 font-medium">${p.model}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[11px] font-medium ${badge.cls}">${badge.text}</span></td>
+            <td class="py-2.5 px-3 text-slate-700 leading-relaxed">${p.title}</td>
+            <td class="py-2.5 px-3 text-center">
+              ${p.url && p.url.startsWith('http') ? `<a href="${p.url}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-medium">查看↗</a>` : '-'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. 本地上传任意《五大海外数据明细.xlsx / .csv》自动聚合引擎 + 云端同步
+    // =========================================================================
+    function classifyPostTag(title, tone) {
+      const t = String(title || '').toLowerCase();
+      if (tone === '负面' || /车祸|身亡|撞击|起诉|侵权|诉讼|召回|故障|诈骗|倒闭|自行移动|干扰/.test(t)) return 'noise';
+      if (/促销|优惠|黑五|折扣|拍卖|二手|租车|分期|展厅|第纳尔|兰特|奈拉|比尔/.test(t)) return 'promo';
+      if (/试驾|评测|车主|网红|博主|体验|分享|口碑/.test(t)) return 'kol';
+      return 'pr';
+    }
+
+    // Firestore 文档体积安全裁剪（确保不超过 1MB 单文档上限）
+    function sanitizeForCloud(payloadObj) {
+      const copy = JSON.parse(JSON.stringify(payloadObj));
+      Object.keys(copy.details || {}).forEach(r => {
+        Object.keys(copy.details[r] || {}).forEach(b => {
+          const d = copy.details[r][b];
+          if (d && Array.isArray(d.posts)) {
+            d.posts = d.posts.slice(0, 8).map(p => ({
+              att: Number(p.att) || 0,
+              brand: String(p.brand || '').slice(0, 20),
+              country: String(p.country || '').slice(0, 30),
+              platform: String(p.platform || '').slice(0, 25),
+              model: String(p.model || '').slice(0, 40),
+              tone: String(p.tone || '中性').slice(0, 10),
+              tag: String(p.tag || 'pr').slice(0, 12),
+              title: String(p.title || '').slice(0, 130),
+              url: String(p.url || '').slice(0, 240)
+            }));
+          }
+        });
+      });
+      return copy;
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      showToast('正在本地解析 Excel 数据，请稍候...');
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          if (!rows || rows.length === 0) {
+            showToast('表格为空，请检查文件内容');
+            return;
+          }
+
+          const regionOrder = ["中东非", "东南亚", "中南美", "欧亚", "欧洲", "其他"];
+          const brandOrder = ["长安", "比亚迪", "奇瑞", "吉利", "长城", "上汽"];
+
+          const attMap = {}, volMap = {}, posCntMap = {}, detailMap = {};
+          regionOrder.forEach(r => {
+            attMap[r] = {}; volMap[r] = {}; posCntMap[r] = {}; detailMap[r] = {};
+            brandOrder.forEach(b => {
+              attMap[r][b] = 0; volMap[r][b] = 0; posCntMap[r][b] = 0;
+              detailMap[r][b] = { ctyObj: {}, pltObj: {}, mdlObj: {}, posts: [] };
+            });
+          });
+
+          rows.forEach(row => {
+            const r = String(row['区域'] || '其他').trim();
+            const b = String(row['车企'] || '').trim();
+            if (!b) return;
+            const cty = String(row['国家'] || '未知').trim();
+            const plt = String(row['来源'] || '其他').trim();
+            const mdl = String(row['车型'] || '品牌通用').trim();
+            const tone = String(row['调性'] || '中性').trim();
+            const att = parseFloat(row['传播关注度']) || 0;
+            const title = String(row['标题（中文）'] || row['标题（原文）'] || '').replace(/\s+/g, ' ').trim();
+            const url = String(row['链接'] || '').trim();
+
+            if (!attMap[r]) { attMap[r] = {}; volMap[r] = {}; posCntMap[r] = {}; detailMap[r] = {}; }
+            if (attMap[r][b] === undefined) {
+              attMap[r][b] = 0; volMap[r][b] = 0; posCntMap[r][b] = 0;
+              detailMap[r][b] = { ctyObj: {}, pltObj: {}, mdlObj: {}, posts: [] };
+            }
+
+            attMap[r][b] += att;
+            volMap[r][b] += 1;
+            if (tone === '正面') posCntMap[r][b] += 1;
+
+            const d = detailMap[r][b];
+            d.ctyObj[cty] = (d.ctyObj[cty] || 0) + att;
+            d.pltObj[plt] = (d.pltObj[plt] || 0) + att;
+            d.mdlObj[mdl] = (d.mdlObj[mdl] || 0) + att;
+
+            d.posts.push({
+              att, brand: b, country: cty, platform: plt, model: mdl, tone,
+              tag: classifyPostTag(title, tone),
+              title: title.slice(0, 160),
+              url
+            });
+          });
+
+          const posPctMap = {};
+          Object.keys(attMap).forEach(r => {
+            posPctMap[r] = {};
+            Object.keys(attMap[r]).forEach(b => {
+              attMap[r][b] = Number(attMap[r][b].toFixed(2));
+              const v = volMap[r][b];
+              posPctMap[r][b] = v > 0 ? Number((posCntMap[r][b] / v * 100).toFixed(2)) : 0;
+
+              const d = detailMap[r][b];
+              d.cty = Object.entries(d.ctyObj).map(([name, val]) => ({name, att: Number(val.toFixed(2))})).sort((a,b)=>b.att-a.att).slice(0,6);
+              d.plt = Object.entries(d.pltObj).map(([name, val]) => ({name, att: Number(val.toFixed(2))})).sort((a,b)=>b.att-a.att).slice(0,5);
+              d.mdl = Object.entries(d.mdlObj).map(([name, val]) => ({name, att: Number(val.toFixed(2))})).sort((a,b)=>b.att-a.att).slice(0,6);
+              d.posts.sort((a,b) => b.att - a.att);
+              d.posts = d.posts.slice(0, 15);
+            });
+          });
+
+          APP_DATA.dateLabel = `${file.name.replace(/\.(xlsx|xls|csv)$/i,'')}（共 ${rows.length.toLocaleString()} 条）`;
+          APP_DATA.isCustomUpload = true;
+          APP_DATA.updatedAt = new Date().toISOString();
+          APP_DATA.matrix = { att: attMap, vol: volMap, pos: posPctMap };
+          APP_DATA.details = detailMap;
+
+          renderAll();
+
+          if (typeof window.publishReportToCloud === 'function') {
+            const ok = await window.publishReportToCloud(APP_DATA);
+            if (ok) {
+              showToast(`✅ 已导入 ${rows.length.toLocaleString()} 条数据并同步至云端，其他访问者将实时看到最新看板！`);
+            } else {
+              showToast(`⚠️ 已导入 ${rows.length.toLocaleString()} 条数据，但云端写入未完成，请稍后重试`);
+            }
+          } else {
+            showToast(`成功导入 ${rows.length.toLocaleString()} 条数据，五大海外区域焦点已刷新！`);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('解析失败，请确认表头包含：区域、车企、国家、来源、车型、调性、传播关注度');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // 5. 复制看板链接 & 一键复制日报文字摘要
+    // =========================================================================
+    function copyTextFallback(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg);
+        }).catch(() => {
+          execCopy(text, successMsg);
+        });
+      } else {
+        execCopy(text, successMsg);
+      }
+    }
+
+    function execCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('复制失败，请手动复制地址栏链接');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyShareLink() {
+      const shareUrl = window.location.href;
+      copyTextFallback(shareUrl, '🔗 看板链接已复制！发给他人打开即可实时同步查看');
+    }
+
+    function copyDailyBrief() {
+      const m = APP_DATA.matrix;
+      const meaAtt = m.att["中东非"]?.["长安"] || 0;
+      const meaVol = m.vol["中东非"]?.["长安"] || 0;
+      const meaTopPost = APP_DATA.details["中东非"]?.["长安"]?.posts?.[0];
+      const meaLinkStr = meaTopPost?.url ? `\n     原文链接：${meaTopPost.url}` : '';
+
+      const dynLines = dynamicSpotlightsCache.map((d, idx) => {
+        const topTitle = d.topPost ? `${d.topPost.title}（${Number(d.topPost.att).toFixed(1)}）` : '暂无代表性高热帖';
+        const linkStr = d.topPost?.url ? `\n     原文链接：${d.topPost.url}` : '';
+        return `${idx + 2}. ${d.region}区域 · ${d.brand}（关注度 ${d.att.toFixed(2)}，声量 ${d.vol} 条，篇均 ${d.avg.toFixed(2)}，类型：${d.reasonBadge}）：\n   - 焦点引爆：${topTitle}${linkStr}`;
+      }).join('\n');
+
+      const text = `【长安汽车全球舆情日报 · 五大海外区域重点异动归因摘要】(${APP_DATA.dateLabel})
+1. 中东非区域 · 长安（关注度 ${meaAtt}，声量 ${meaVol} 条）：
+   - 焦点引爆：${meaTopPost ? meaTopPost.title : '正向产品口碑与社交猎奇围观双轮驱动'}${meaLinkStr}
+${dynLines}`;
+
+      copyTextFallback(text, '✅ 日报归因分析文案已复制到剪贴板！');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 3200);
+    }
+
+    function setSyncStatus(statusType, labelText) {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+      if (statusType === 'synced') {
+        badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-medium flex items-center gap-1";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${labelText}</span>`;
+      } else if (statusType === 'syncing') {
+        badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-700/60 font-medium flex items-center gap-1";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>${labelText}</span>`;
+      } else {
+        badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-medium flex items-center gap-1";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>${labelText}</span>`;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+
+  <!-- Firebase 实时云端同步模块：任何人打开页面实时订阅最新日报，导入新 Excel 后自动推送至云端 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let reportDocRef = null;
+    let isFirstSnapshot = true;
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSyncStatus('offline', '本地预览模式');
+          return;
+        }
+
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'changan-overseas-daily';
+        const firebaseConfig = JSON.parse(__firebase_config);
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // 严格先完成认证再访问 Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          setSyncStatus('offline', '未登录云端');
+          return;
+        }
+
+        // 公共共享路径：所有打开此看板的用户读取并同步同一份最新日报文档
+        reportDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'changan_daily_reports', 'latest_report');
+
+        const existingSnap = await getDoc(reportDocRef);
+        if (!existingSnap.exists()) {
+          // 首次初始化时写入默认 2026-11-22 基准数据
+          await setDoc(reportDocRef, {
+            report: sanitizeForCloud(DEFAULT_APP_DATA),
+            updatedAt: new Date().toISOString(),
+            updatedBy: currentUser.uid
+          });
+        }
+
+        setSyncStatus('synced', '云端实时同步已开启');
+
+        // 实时监听云端日报更新：当有人上传新 Excel 时，其他在线用户自动收到最新数据
+        onSnapshot(
+          reportDocRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data && data.report) {
+              const incoming = data.report;
+              const prevUpdatedAt = APP_DATA.updatedAt || '';
+              const nextUpdatedAt = incoming.updatedAt || data.updatedAt || '';
+
+              APP_DATA = {
+                ...JSON.parse(JSON.stringify(DEFAULT_APP_DATA)),
+                ...incoming,
+                matrix: incoming.matrix || DEFAULT_APP_DATA.matrix,
+                details: incoming.details || DEFAULT_APP_DATA.details,
+                regions: incoming.regions || DEFAULT_APP_DATA.regions,
+                brands: incoming.brands || DEFAULT_APP_DATA.brands
+              };
+
+              renderAll();
+              setSyncStatus('synced', '云端实时同步已开启');
+
+              if (!isFirstSnapshot && nextUpdatedAt && nextUpdatedAt !== prevUpdatedAt) {
+                showToast(`🔄 检测到云端日报已更新：${APP_DATA.dateLabel}`);
+              }
+              isFirstSnapshot = false;
+            }
+          },
+          (err) => {
+            console.error('Firestore onSnapshot error:', err);
+            setSyncStatus('offline', '云端监听异常');
+          }
+        );
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        setSyncStatus('offline', '离线/单机模式');
+      }
+    }
+
+    // 暴露给本地 Excel 上传调用的云端发布方法
+    window.publishReportToCloud = async function(latestReportData) {
+      try {
+        if (!db || !auth?.currentUser || !reportDocRef) return false;
+        setSyncStatus('syncing', '正在同步至云端...');
+        const safePayload = sanitizeForCloud({
+          ...latestReportData,
+          updatedAt: new Date().toISOString()
+        });
+        await setDoc(reportDocRef, {
+          report: safePayload,
+          updatedAt: safePayload.updatedAt,
+          updatedBy: auth.currentUser.uid
+        });
+        setSyncStatus('synced', '云端实时同步已开启');
+        return true;
+      } catch (err) {
+        console.error('Publish report to cloud failed:', err);
+        setSyncStatus('offline', '同步失败');
+        return false;
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
