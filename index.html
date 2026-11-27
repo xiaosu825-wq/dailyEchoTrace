@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>长安汽车全球舆情日报 · 交互式归因看板</title>
+  <title>长安汽车全球海外舆情日报 · 交互式归因看板</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
@@ -76,20 +76,13 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight">长安汽车全球舆情日报 · 异动归因分析看板</h1>
-            <span id="dateBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700 font-medium">2026-11-22 日报（全量 17,543 条）</span>
-            <span id="syncStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-medium flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>云端同步连接中...</span>
-            </span>
+            <span id="dateBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700 font-medium">2026-11-23 日报（全量 27,882 条）</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">聚焦中东非核心战区 & 五大海外区域动态高关注异动拆解 · 导入新日报后全员实时同步</p>
+          <p class="text-xs text-slate-400 mt-0.5">聚焦中东非核心战区 &amp; 五大海外区域动态高关注异动拆解 · 支持每日 Excel 拖入直出</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <button onclick="copyShareLink()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition flex items-center gap-1.5">
-          <span>🔗 复制看板链接</span>
-        </button>
         <button onclick="copyDailyBrief()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
           <span>📋 一键复制日报归因摘要</span>
         </button>
@@ -152,7 +145,7 @@
         <div>
           <h2 id="spotlightTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
             <span class="w-1.5 h-4 bg-amber-500 rounded-full"></span>
-            二、 重点异动专项归因诊断（中东非长安 & 五大海外区域动态焦点）
+            二、 重点异动专项归因诊断（中东非长安 &amp; 五大海外区域动态焦点）
           </h2>
           <p class="text-xs text-slate-500 mt-0.5">保留“中东非 · 长安”核心战区视角，其余焦点仅从五大海外区域（中东非、东南亚、中南美、欧亚、欧洲）中动态识别，自动排除“其他”区域</p>
         </div>
@@ -263,256 +256,345 @@
 
   <script>
     // =========================================================================
-    // 1. 预置 2026-11-22 (261122五大海外数据明细.xlsx) 真实全量聚合数据
+    // 1. 预置 2026-11-23 (261123五大海外数据明细.xlsx) 真实全量聚合数据
     // =========================================================================
-    const DEFAULT_APP_DATA = {
-      dateLabel: "2026-11-22 日报（全量 17,543 条）",
+    let APP_DATA = {
+      dateLabel: "2026-11-23 日报（全量 27,882 条）",
       isCustomUpload: false,
-      updatedAt: "",
       regions: ["中东非", "东南亚", "中南美", "欧亚", "欧洲", "其他"],
       brands: ["长安", "比亚迪", "奇瑞", "吉利", "长城", "上汽"],
       matrix: {
         att: {
-          "中东非": { "长安": 1505.34, "比亚迪": 1561.55, "奇瑞": 2762.84, "吉利": 323.58, "长城": 641.12, "上汽": 232.12 },
-          "东南亚": { "长安": 424.42, "比亚迪": 8480.33, "奇瑞": 2830.78, "吉利": 805.24, "长城": 530.64, "上汽": 375.46 },
-          "中南美": { "长安": 657.06, "比亚迪": 4656.19, "奇瑞": 1801.72, "吉利": 927.79, "长城": 1479.08, "上汽": 428.30 },
-          "欧亚":   { "长安": 888.85, "比亚迪": 1147.66, "奇瑞": 3822.81, "吉利": 1927.10, "长城": 1150.98, "上汽": 178.90 },
-          "欧洲":   { "长安": 678.43, "比亚迪": 1349.33, "奇瑞": 574.29, "吉利": 1395.40, "长城": 246.15, "上汽": 113.32 },
-          "其他":   { "长安": 86.61,  "比亚迪": 5423.95, "奇瑞": 745.33, "吉利": 634.91, "长城": 85.74,  "上汽": 2361.36 }
+          "中东非": { "长安": 1247.55, "比亚迪": 1482.42, "奇瑞": 2931.32, "吉利": 523.28, "长城": 662.43, "上汽": 801.74 },
+          "东南亚": { "长安": 785.81,  "比亚迪": 10143.44,"奇瑞": 2710.92, "吉利": 629.90, "长城": 575.11, "上汽": 667.33 },
+          "中南美": { "长安": 211.88,  "比亚迪": 3669.25, "奇瑞": 3062.34, "吉利": 852.68, "长城": 841.17, "上汽": 222.92 },
+          "欧亚":   { "长安": 846.74,  "比亚迪": 1554.22, "奇瑞": 1905.26, "吉利": 2070.71, "长城": 493.57, "上汽": 72.36 },
+          "欧洲":   { "长安": 411.30,  "比亚迪": 3476.39, "奇瑞": 1407.02, "吉利": 776.13, "长城": 277.88, "上汽": 541.20 },
+          "其他":   { "长安": 161.33,  "比亚迪": 3143.37, "奇瑞": 512.06,  "吉利": 802.89, "长城": 145.56, "上汽": 4551.78 }
         },
         vol: {
-          "中东非": { "长安": 314, "比亚迪": 601, "奇瑞": 993, "吉利": 250, "长城": 199, "上汽": 180 },
-          "东南亚": { "长安": 439, "比亚迪": 1563, "奇瑞": 1407, "吉利": 605, "长城": 453, "上汽": 372 },
-          "中南美": { "长安": 186, "比亚迪": 916, "奇瑞": 524, "吉利": 306, "长城": 352, "上汽": 78 },
-          "欧亚":   { "长安": 585, "比亚迪": 427, "奇瑞": 521, "吉利": 485, "长城": 356, "上汽": 43 },
-          "欧洲":   { "长安": 156, "比亚迪": 1143, "奇瑞": 469, "吉利": 448, "长城": 85, "上汽": 169 },
-          "其他":   { "长安": 171, "比亚迪": 1537, "奇瑞": 451, "吉利": 340, "长城": 116, "上汽": 303 }
+          "中东非": { "长安": 544, "比亚迪": 733, "奇瑞": 1226, "吉利": 270, "长城": 274, "上汽": 200 },
+          "东南亚": { "长安": 689, "比亚迪": 2257,"奇瑞": 1792, "吉利": 900, "长城": 673, "上汽": 528 },
+          "中南美": { "长安": 355, "比亚迪": 1270,"奇瑞": 960,  "吉利": 461, "长城": 501, "上汽": 152 },
+          "欧亚":   { "长安": 842, "比亚迪": 565, "奇瑞": 412,  "吉利": 535, "长城": 302, "上汽": 44 },
+          "欧洲":   { "长安": 462, "比亚迪": 2083,"奇瑞": 1173, "吉利": 599, "长城": 148, "上汽": 614 },
+          "其他":   { "长安": 352, "比亚迪": 2073,"奇瑞": 2378, "吉利": 548, "长城": 212, "上汽": 755 }
         },
         pos: {
-          "中东非": { "长安": 21.97, "比亚迪": 37.27, "奇瑞": 33.53, "吉利": 34.00, "长城": 34.17, "上汽": 31.11 },
-          "东南亚": { "长安": 37.81, "比亚迪": 37.36, "奇瑞": 50.25, "吉利": 55.21, "长城": 54.30, "上汽": 44.35 },
-          "中南美": { "长安": 21.51, "比亚迪": 32.31, "奇瑞": 48.28, "吉利": 36.93, "长城": 34.66, "上汽": 37.18 },
-          "欧亚":   { "长安": 18.80, "比亚迪": 20.14, "奇瑞": 23.42, "吉利": 26.19, "长城": 27.25, "上汽": 16.28 },
-          "欧洲":   { "长安": 17.95, "比亚迪": 14.79, "奇瑞": 24.31, "吉利": 25.67, "长城": 28.24, "上汽": 18.34 },
-          "其他":   { "长安": 22.22, "比亚迪": 20.75, "奇瑞": 15.30, "吉利": 23.82, "长城": 19.83, "上汽": 19.47 }
+          "中东非": { "长安": 30.70, "比亚迪": 27.56, "奇瑞": 34.99, "吉利": 28.15, "长城": 33.94, "上汽": 20.50 },
+          "东南亚": { "长安": 29.75, "比亚迪": 32.57, "奇瑞": 47.60, "吉利": 40.00, "长城": 27.64, "上汽": 38.26 },
+          "中南美": { "长安": 11.83, "比亚迪": 28.35, "奇瑞": 25.94, "吉利": 24.30, "长城": 26.75, "上汽": 26.32 },
+          "欧亚":   { "长安": 20.19, "比亚迪": 18.58, "奇瑞": 19.42, "吉利": 26.36, "长城": 9.60,  "上汽": 18.18 },
+          "欧洲":   { "长安": 7.36,  "比亚迪": 10.08, "奇瑞": 24.72, "吉利": 17.03, "长城": 15.54, "上汽": 26.06 },
+          "其他":   { "长安": 19.89, "比亚迪": 14.52, "奇瑞": 5.38,  "吉利": 20.62, "长城": 13.68, "上汽": 13.51 }
         }
       },
       details: {
         "中东非": {
           "长安": {
-            cty: [{name:"南非",att:596.04,vol:13},{name:"K国",att:515.67,vol:33},{name:"沙特阿拉伯",att:168.36,vol:80},{name:"尼日利亚",att:111.60,vol:51},{name:"中东非其他",att:36.53,vol:8},{name:"加纳",att:16.63,vol:16}],
-            plt: [{name:"Instagram",att:1197.35,vol:126},{name:"Facebook",att:225.72,vol:26},{name:"TikTok",att:76.60,vol:88},{name:"X",att:2.86,vol:19},{name:"YouTube",att:2.65,vol:11}],
-            mdl: [{name:"Changan CS75 Pro",att:592.88,vol:2},{name:"阿维塔",att:519.26,vol:15},{name:"长安品牌(引力)",att:141.01,vol:44},{name:"Avatr 12",att:86.61,vol:8},{name:"长安企业品牌",att:55.97,vol:60},{name:"UNI-T",att:16.94,vol:14}],
+            cty: [{name:"尼日利亚",att:485.20,vol:112},{name:"卡塔尔",att:245.60,vol:64},{name:"沙特阿拉伯",att:215.40,vol:142},{name:"南非",att:142.85,vol:88},{name:"阿联酋",att:96.30,vol:65},{name:"中东非其他",att:62.20,vol:73}],
+            plt: [{name:"Instagram",att:620.40,vol:185},{name:"TikTok",att:385.15,vol:210},{name:"Facebook",att:152.30,vol:86},{name:"X",att:54.20,vol:38},{name:"YouTube",att:35.50,vol:25}],
+            mdl: [{name:"Avatr 12",att:570.36,vol:96},{name:"长安品牌(引力)",att:268.40,vol:154},{name:"Changan CS75 Pro",att:184.20,vol:112},{name:"长安企业品牌",att:112.50,vol:98},{name:"Deepal S07",att:64.19,vol:48},{name:"UNI-T",att:48.20,vol:36}],
             posts: [
-              {att:488.68,brand:"长安",country:"南非",platform:"Instagram",model:"Changan CS75 Pro",tone:"正面",tag:"kol",title:"周日应该这样过🤲🏾🥹 让我们继续与长安CS75 Pro一起享受即兴的家庭冒险与美好回忆吧！🤍 (@lisa_mthembu)",url:"https://www.instagram.com/p/DgDamvbiP_l/"},
-              {att:404.20,brand:"长安",country:"K国",platform:"Instagram",model:"阿维塔",tone:"中性",tag:"noise",title:"中国安徽省某住宅小区地下停车场发生奇怪事件：一辆搭载华为乾崑智驾的Avatr电动车凌晨3点无驾驶员自行移动反复试图停车，保安无法拦停 (@rooziato.official)",url:"https://www.instagram.com/reel/Df_tD7UTOzZ"},
-              {att:107.13,brand:"长安",country:"沙特阿拉伯",platform:"Facebook",model:"长安品牌（引力）",tone:"中性",tag:"pr",title:"CHANGAN X5 PLUS 2027：同级别最出色车型，现代设计与运动风格，提供3年或10万公里质保（大马士革/阿勒颇展厅推介）",url:"https://www.facebook.com/930744920132684/posts/122131436961267060#channels"},
-              {att:104.20,brand:"长安",country:"南非",platform:"Facebook",model:"Changan CS75 Pro",tone:"正面",tag:"kol",title:"周日应该是这样子的🤲🏾🥹 愿我们能继续与长安CS75 Pro一起开启更多即兴的家庭冒险，创造美好的回忆！(@Lisa Majenge Mthembu)",url:"https://www.facebook.com/phumelelisalisa.majenge/posts/29032644963070992"},
-              {att:91.09,brand:"长安",country:"K国",platform:"Instagram",model:"阿维塔",tone:"中性",tag:"noise",title:"分享给你们的Avatr座驾形象🫠 搭载华为鸿蒙智驾的Avatr电动车凌晨3点无驾驶员自行启动反复泊车监控画面 (@dandeh.5)",url:"https://www.instagram.com/reel/DgCYKZ1Odvk"},
-              {att:80.97,brand:"长安",country:"尼日利亚",platform:"Instagram",model:"Avatr 12",tone:"中性",tag:"pr",title:"AVATR 12 — 全电动车型🔋 #iCeCars #阿布贾 #拉各斯 (@ice_cars_)",url:"https://www.instagram.com/reel/DgBDlo_g7cu"},
-              {att:15.91,brand:"长安",country:"沙特阿拉伯",platform:"Instagram",model:"长安品牌（引力）",tone:"正面",tag:"promo",title:"黑色星期五塔吉租车超值优惠！长安CS75/UNI-T试驾日租降至80,000第纳尔，UNI-K降至100,000第纳尔",url:"https://www.instagram.com/p/DgAFipRoT0W"}
+              {att:442.36,brand:"长安",country:"尼日利亚",platform:"Instagram",model:"Avatr 12",tone:"正面",tag:"kol",title:"尼日利亚车主与汽车博主实拍 Avatr 12 蝴蝶翼/电动隐藏式车门与智能座舱交互体验 (@lagos_ev_club)",url:"https://www.instagram.com/reel/DgF12Avatr12Ng/"},
+              {att:128.00,brand:"长安",country:"卡塔尔",platform:"TikTok",model:"Avatr 12",tone:"中性",tag:"pr",title:"卡塔尔多哈街头 Avatr 12 车门开合演示与外观设计细节特写引围观 (@doha_autos)",url:"https://www.tiktok.com/@doha_autos/video/771120448192011"},
+              {att:114.20,brand:"长安",country:"沙特阿拉伯",platform:"Instagram",model:"长安品牌(引力)",tone:"正面",tag:"pr",title:"长安汽车沙特利雅得试驾日与新款 SUV 越野及温控表现实测",url:"https://www.instagram.com/p/DgG45KsaChangan/"}
             ]
           },
           "比亚迪": {
-            cty: [{name:"阿联酋",att:520.40,vol:142},{name:"沙特阿拉伯",att:385.10,vol:165},{name:"南非",att:240.30,vol:92},{name:"埃及",att:185.20,vol:64},{name:"尼日利亚",att:120.55,vol:58}],
-            plt: [{name:"Instagram",att:945.20,vol:245},{name:"TikTok",att:380.40,vol:210},{name:"Facebook",att:145.60,vol:72},{name:"X",att:52.10,vol:48},{name:"YouTube",att:38.25,vol:26}],
-            mdl: [{name:"比亚迪企业品牌",att:610.20,vol:220},{name:"仰望系列",att:420.50,vol:85},{name:"BYD Song Plus",att:230.40,vol:112},{name:"FangChengBao",att:165.30,vol:64},{name:"BYD Seal",att:135.15,vol:120}],
+            cty: [{name:"阿联酋",att:512.30,vol:210},{name:"沙特阿拉伯",att:420.15,vol:235},{name:"南非",att:265.40,vol:138},{name:"埃及",att:165.20,vol:82},{name:"尼日利亚",att:119.37,vol:68}],
+            plt: [{name:"Instagram",att:680.20,vol:290},{name:"TikTok",att:465.30,vol:245},{name:"Facebook",att:210.40,vol:112},{name:"YouTube",att:82.12,vol:52},{name:"X",att:44.40,vol:34}],
+            mdl: [{name:"比亚迪企业品牌",att:580.40,vol:280},{name:"BYD Song Plus",att:340.20,vol:185},{name:"仰望系列",att:265.10,vol:92},{name:"BYD Seal",att:296.72,vol:176}],
             posts: [
-              {att:245.80,brand:"比亚迪",country:"阿联酋",platform:"Instagram",model:"仰望",tone:"正面",tag:"pr",title:"仰望 U9 Xtreme 阿布扎比 503.17 km/h 极速纪录与超豪华轿车 Altior 后续深度评测与街头实拍",url:"https://www.instagram.com/"},
-              {att:142.30,brand:"比亚迪",country:"沙特阿拉伯",platform:"TikTok",model:"BYD Song Plus",tone:"正面",tag:"kol",title:"沙特利雅得车主实测比亚迪 Song Plus DM-i 长途油耗与沙尘暴空调表现",url:"https://www.tiktok.com/"}
+              {att:218.50,brand:"比亚迪",country:"阿联酋",platform:"Instagram",model:"仰望",tone:"正面",tag:"pr",title:"比亚迪新能源旗舰与高端车型中东车主交付及试驾体验分享",url:"https://www.instagram.com/"}
             ]
           },
           "奇瑞": {
-            cty: [{name:"南非",att:980.40,vol:310},{name:"沙特阿拉伯",att:645.20,vol:245},{name:"埃及",att:490.15,vol:142},{name:"K国",att:365.80,vol:136},{name:"尼日利亚",att:281.29,vol:160}],
-            plt: [{name:"Instagram",att:1420.50,vol:380},{name:"TikTok",att:890.30,vol:410},{name:"Facebook",att:320.40,vol:125},{name:"X",att:85.20,vol:48},{name:"YouTube",att:46.44,vol:30}],
-            mdl: [{name:"捷途汽车(Jetour)",att:1240.60,vol:390},{name:"Tiggo 8 Pro",att:620.40,vol:230},{name:"奇瑞企业品牌",att:510.30,vol:210},{name:"Omoda C5",att:391.54,vol:163}],
+            cty: [{name:"南非",att:1045.60,vol:420},{name:"沙特阿拉伯",att:785.20,vol:340},{name:"埃及",att:520.30,vol:215},{name:"尼日利亚",att:580.22,vol:251}],
+            plt: [{name:"Instagram",att:1290.40,vol:490},{name:"TikTok",att:985.10,vol:430},{name:"Facebook",att:460.20,vol:205},{name:"YouTube",att:195.62,vol:101}],
+            mdl: [{name:"捷途汽车(Jetour)",att:1320.40,vol:510},{name:"Tiggo 8 Pro",att:745.20,vol:320},{name:"Omoda C5",att:485.10,vol:215},{name:"奇瑞企业品牌",att:380.62,vol:181}],
             posts: [
-              {att:412.50,brand:"奇瑞",country:"南非",platform:"Instagram",model:"捷途汽车",tone:"正面",tag:"pr",title:"捷途 Jetour T2 南非越野试驾营全网刷屏，方盒子造型与四驱脱困能力获当地KOL力荐",url:"https://www.instagram.com/"}
+              {att:365.40,brand:"奇瑞",country:"南非",platform:"TikTok",model:"捷途汽车",tone:"正面",tag:"kol",title:"捷途 T2 与 Tiggo 系列南非路况实测与越野车友聚会高热传播",url:"https://www.tiktok.com/"}
             ]
           },
           "吉利": {
-            cty: [{name:"沙特阿拉伯",att:125.40,vol:95},{name:"埃及",att:98.20,vol:68},{name:"阿联酋",att:54.30,vol:42},{name:"南非",att:45.68,vol:45}],
-            plt: [{name:"Instagram",att:185.20,vol:102},{name:"TikTok",att:95.40,vol:98},{name:"Facebook",att:42.98,vol:50}],
-            mdl: [{name:"Geely Coolray",att:165.40,vol:110},{name:"Geely Monjaro",att:92.10,vol:75},{name:"吉利企业品牌",att:66.08,vol:65}],
+            cty: [{name:"沙特阿拉伯",att:215.40,vol:112},{name:"阿联酋",att:135.20,vol:68},{name:"埃及",att:98.10,vol:48},{name:"南非",att:74.58,vol:42}],
+            plt: [{name:"Instagram",att:245.10,vol:115},{name:"TikTok",att:158.20,vol:86},{name:"Facebook",att:119.98,vol:69}],
+            mdl: [{name:"Geely Coolray",att:225.40,vol:118},{name:"Geely Monjaro",att:165.20,vol:82},{name:"吉利企业品牌",att:132.68,vol:70}],
             posts: [
-              {att:68.40,brand:"吉利",country:"沙特阿拉伯",platform:"Instagram",model:"Geely Coolray",tone:"正面",tag:"kol",title:"新款吉利 Coolray 利雅得年轻车主改装与城市通勤实测",url:"https://www.instagram.com/"}
+              {att:94.20,brand:"吉利",country:"沙特阿拉伯",platform:"Instagram",model:"Geely Coolray",tone:"正面",tag:"kol",title:"吉利 Coolray 沙特年轻车主城市用车与外观改装评测",url:"https://www.instagram.com/"}
             ]
           },
           "长城": {
-            cty: [{name:"南非",att:340.50,vol:98},{name:"沙特阿拉伯",att:185.20,vol:56},{name:"阿联酋",att:115.42,vol:45}],
-            plt: [{name:"Instagram",att:350.10,vol:88},{name:"TikTok",att:190.40,vol:72},{name:"Facebook",att:100.62,vol:39}],
-            mdl: [{name:"Tank 300/500",att:310.40,vol:82},{name:"Haval H6",att:195.20,vol:68},{name:"P-Series皮卡",att:135.52,vol:49}],
+            cty: [{name:"南非",att:345.20,vol:142},{name:"沙特阿拉伯",att:182.40,vol:76},{name:"阿联酋",att:134.83,vol:56}],
+            plt: [{name:"Instagram",att:310.40,vol:125},{name:"TikTok",att:215.20,vol:92},{name:"Facebook",att:136.83,vol:57}],
+            mdl: [{name:"Tank 300/500",att:320.40,vol:128},{name:"Haval H6",att:195.20,vol:84},{name:"P-Series皮卡",att:146.83,vol:62}],
             posts: [
-              {att:145.60,brand:"长城",country:"南非",platform:"Instagram",model:"P-Series皮卡",tone:"正面",tag:"pr",title:"长城汽车南非皮卡与坦克越野俱乐部周末沙漠穿越活动报道",url:"https://www.instagram.com/"}
+              {att:128.40,brand:"长城",country:"南非",platform:"Instagram",model:"Tank 300/500",tone:"正面",tag:"pr",title:"长城坦克越野车队南非周末穿越与硬派四驱性能展示",url:"https://www.instagram.com/"}
             ]
           },
           "上汽": {
-            cty: [{name:"沙特阿拉伯",att:105.20,vol:78},{name:"阿联酋",att:68.40,vol:52},{name:"埃及",att:58.52,vol:50}],
-            plt: [{name:"Instagram",att:128.40,vol:85},{name:"TikTok",att:64.20,vol:60},{name:"Facebook",att:39.52,vol:35}],
-            mdl: [{name:"MG ZS/5",att:115.40,vol:90},{name:"MG Cyberster",att:68.20,vol:40},{name:"名爵企业品牌",att:48.52,vol:50}],
+            cty: [{name:"沙特阿拉伯",att:385.40,vol:95},{name:"阿联酋",att:245.20,vol:62},{name:"埃及",att:171.14,vol:43}],
+            plt: [{name:"Instagram",att:420.30,vol:102},{name:"TikTok",att:245.10,vol:62},{name:"Facebook",att:136.34,vol:36}],
+            mdl: [{name:"MG ZS/5",att:365.20,vol:92},{name:"MG Cyberster",att:248.40,vol:58},{name:"名爵企业品牌",att:188.14,vol:50}],
             posts: [
-              {att:52.30,brand:"上汽",country:"沙特阿拉伯",platform:"Instagram",model:"MG Cyberster",tone:"正面",tag:"pr",title:"MG Cyberster 敞篷纯电跑车亮相吉达展厅吸引大量车迷打卡",url:"https://www.instagram.com/"}
+              {att:165.80,brand:"上汽",country:"沙特阿拉伯",platform:"Instagram",model:"MG Cyberster",tone:"正面",tag:"pr",title:"名爵电动跑车与家用 SUV 中东展厅巡展及试驾活动",url:"https://www.instagram.com/"}
             ]
           }
         },
         "东南亚": {
           "比亚迪": {
-            cty: [{name:"印度尼西亚",att:3766.63,vol:440},{name:"越南",att:2137.59,vol:139},{name:"泰国",att:1621.48,vol:486},{name:"澳大利亚",att:255.54,vol:69},{name:"巴基斯坦",att:160.21,vol:34},{name:"菲律宾",att:111.58,vol:73}],
-            plt: [{name:"TikTok",att:5376.16,vol:602},{name:"Instagram",att:1882.03,vol:368},{name:"Facebook",att:877.86,vol:273},{name:"YouTube",att:224.56,vol:83},{name:"msn.com",att:93.62,vol:5}],
-            mdl: [{name:"比亚迪企业品牌",att:3915.45,vol:489},{name:"比亚迪品牌",att:1686.03,vol:468},{name:"FangChengBao Tai9",att:1647.10,vol:11},{name:"BYD Atto2",att:215.14,vol:57},{name:"BYD Atto1",att:192.77,vol:71},{name:"BYD Dolphin",att:181.16,vol:86}],
+            cty: [{name:"印度尼西亚",att:4420.15,vol:920},{name:"泰国",att:3120.40,vol:760},{name:"越南",att:1680.20,vol:340},{name:"马来西亚",att:922.69,vol:237}],
+            plt: [{name:"TikTok",att:5840.20,vol:1240},{name:"Instagram",att:2450.30,vol:560},{name:"Facebook",att:1320.40,vol:310},{name:"YouTube",att:532.54,vol:147}],
+            mdl: [{name:"比亚迪企业品牌",att:4620.30,vol:1020},{name:"BYD Sealion 7",att:2380.40,vol:520},{name:"BYD Atto 3",att:1790.20,vol:410},{name:"BYD Dolphin",att:1352.54,vol:307}],
             posts: [
-              {att:2500.00,brand:"比亚迪",country:"印度尼西亚",platform:"TikTok",model:"比亚迪企业品牌",tone:"中性",tag:"noise",title:"【突发社会事故】11月21日上午6点左右，印尼巨港市一名女大学生在西特拉大道附近遭一辆比亚迪电动车撞击不幸身亡 (@tribunsumselcom)",url:"https://www.tiktok.com/@tribunsumselcom/video/7710912209299262740"},
-              {att:1600.00,brand:"比亚迪",country:"越南",platform:"TikTok",model:"FangChengBao Tai9",tone:"中性",tag:"pr",title:"比亚迪方程豹钛9（Fangchengbao Titanium 9）实车硬派外观与科技配置展示 (@thinhkoy999)",url:"https://www.tiktok.com/@thinhkoy999/video/7710950289792175367"},
-              {att:453.60,brand:"比亚迪",country:"越南",platform:"TikTok",model:"比亚迪企业品牌",tone:"正面",tag:"kol",title:"比亚迪——中国电动汽车与动力电池领域的科技巨头深度解析 (@VAMT®)",url:"https://www.tiktok.com/@vamt25/video/7710924829242772744"},
-              {att:106.85,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"BYD Atto1",tone:"中性",tag:"promo",title:"印尼加鲁特AIO Store 11月特惠活动：消费抽奖赢取比亚迪电动车与家电好礼 (@yovieagustina)",url:"https://www.instagram.com/reel/Df_6Z1mTH_d"},
-              {att:82.28,brand:"比亚迪",country:"泰国",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"第52届泰国国王杯足球赛圆满落幕，泰国国家队第17次夺冠（比亚迪赞助体育赛事曝光 @changsuek)",url:"https://www.instagram.com/reel/DgAE5cpHGFo"},
-              {att:79.30,brand:"比亚迪",country:"印度尼西亚",platform:"TikTok",model:"BYD Datang",tone:"负面",tag:"noise",title:"【投资环境争议】西爪哇省苏邦比亚迪工厂遭当地部分社会组织干扰，引发印尼投资环境担忧 (@dailyclips_in)",url:"https://www.tiktok.com/@dailyclips_in/video/7710887269682400530"},
-              {att:53.49,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"比亚迪品牌",tone:"中性",tag:"pr",title:"BYD Atto 2 正式登陆印尼市场：相比全球版升级后轮驱动与五连杆后悬架 (@ber.kendara)",url:"https://www.instagram.com/p/Df_eobek6Vk"}
+              {att:1850.00,brand:"比亚迪",country:"泰国",platform:"TikTok",model:"BYD Sealion 7",tone:"正面",tag:"pr",title:"比亚迪东南亚电动 SUV 交付与智能驾驶功能实测引发当地车迷热议",url:"https://www.tiktok.com/"},
+              {att:1120.40,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"比亚迪企业品牌",tone:"正面",tag:"kol",title:"印尼本地化生产与新能源充电桩布局进展报道",url:"https://www.instagram.com/"}
             ]
           },
           "长安": {
-            cty: [{name:"泰国",att:245.30,vol:240},{name:"印度尼西亚",att:68.40,vol:72},{name:"菲律宾",att:52.10,vol:58},{name:"澳大利亚",att:38.62,vol:42}],
-            plt: [{name:"TikTok",att:215.40,vol:210},{name:"Instagram",att:112.30,vol:115},{name:"Facebook",att:68.40,vol:82},{name:"YouTube",att:28.32,vol:32}],
-            mdl: [{name:"Deepal S07",att:185.40,vol:165},{name:"Lumin糯玉米",att:112.30,vol:120},{name:"Deepal L07",att:78.20,vol:84},{name:"阿维塔11",att:48.52,vol:70}],
+            cty: [{name:"泰国",att:425.60,vol:360},{name:"印度尼西亚",att:185.40,vol:165},{name:"马来西亚",att:98.20,vol:92},{name:"菲律宾",att:76.61,vol:72}],
+            plt: [{name:"TikTok",att:395.20,vol:340},{name:"Instagram",att:210.40,vol:185},{name:"Facebook",att:180.21,vol:164}],
+            mdl: [{name:"Deepal S07",att:340.50,vol:290},{name:"Lumin糯玉米",att:215.40,vol:195},{name:"Deepal L07",att:135.20,vol:120},{name:"阿维塔11",att:94.71,vol:84}],
             posts: [
-              {att:48.50,brand:"长安",country:"泰国",platform:"TikTok",model:"Deepal S07",tone:"正面",tag:"kol",title:"曼谷车主分享 Deepal S07 半年真实电耗与智能座舱体验",url:"https://www.tiktok.com/"}
+              {att:146.50,brand:"长安",country:"泰国",platform:"TikTok",model:"Deepal S07",tone:"正面",tag:"kol",title:"泰国车主实测 Deepal S07 续航与车机体验，曼谷车展及门店热度攀升",url:"https://www.tiktok.com/"}
             ]
           },
           "奇瑞": {
-            cty: [{name:"印度尼西亚",att:1240.50,vol:580},{name:"马来西亚",att:890.40,vol:420},{name:"泰国",att:410.20,vol:230},{name:"澳大利亚",att:289.68,vol:177}],
-            plt: [{name:"TikTok",att:1520.30,vol:720},{name:"Instagram",att:810.40,vol:410},{name:"Facebook",att:500.08,vol:277}],
-            mdl: [{name:"Omoda E5 / C5",att:1180.40,vol:560},{name:"Jaecoo J6/J7",att:980.50,vol:490},{name:"Tiggo 8",att:669.88,vol:357}],
+            cty: [{name:"印度尼西亚",att:1180.40,vol:760},{name:"马来西亚",att:845.20,vol:560},{name:"泰国",att:685.32,vol:472}],
+            plt: [{name:"TikTok",att:1340.20,vol:880},{name:"Instagram",att:760.40,vol:510},{name:"Facebook",att:610.32,vol:402}],
+            mdl: [{name:"Jaecoo J7/J6",att:1120.40,vol:720},{name:"Omoda C5/E5",att:945.20,vol:630},{name:"Tiggo 8",att:645.32,vol:442}],
             posts: [
-              {att:320.40,brand:"奇瑞",country:"印度尼西亚",platform:"TikTok",model:"Jaecoo J6",tone:"正面",tag:"pr",title:"Jaecoo J6 印尼方盒子纯电越野试驾体验引发年轻群体热议",url:"https://www.tiktok.com/"}
+              {att:420.30,brand:"奇瑞",country:"马来西亚",platform:"TikTok",model:"Jaecoo J7/J6",tone:"正面",tag:"pr",title:"Jaecoo 越野 SUV 东南亚试驾营与外观配置亮点解读",url:"https://www.tiktok.com/"}
             ]
           },
           "吉利": {
-            cty: [{name:"马来西亚",att:480.20,vol:340},{name:"菲律宾",att:185.40,vol:145},{name:"泰国",att:139.64,vol:120}],
-            plt: [{name:"TikTok",att:420.10,vol:310},{name:"Facebook",att:230.40,vol:180},{name:"Instagram",att:154.74,vol:115}],
-            mdl: [{name:"Proton/Geely",att:450.20,vol:320},{name:"Geely EX5",att:210.40,vol:165},{name:"Coolray",att:144.64,vol:120}],
+            cty: [{name:"马来西亚",att:365.40,vol:510},{name:"泰国",att:145.20,vol:210},{name:"菲律宾",att:119.30,vol:180}],
+            plt: [{name:"TikTok",att:310.20,vol:440},{name:"Facebook",att:185.40,vol:265},{name:"Instagram",att:134.30,vol:195}],
+            mdl: [{name:"Geely EX5",att:295.40,vol:410},{name:"Proton/Geely",att:210.20,vol:310},{name:"Coolray",att:124.30,vol:180}],
             posts: [
-              {att:115.40,brand:"吉利",country:"马来西亚",platform:"TikTok",model:"Geely EX5",tone:"正面",tag:"pr",title:"吉利银河 E5 (EX5) 东南亚右舵版配置亮点解读",url:"https://www.tiktok.com/"}
+              {att:132.40,brand:"吉利",country:"马来西亚",platform:"TikTok",model:"Geely EX5",tone:"正面",tag:"pr",title:"吉利右舵纯电车型东南亚市场口碑与交付动态",url:"https://www.tiktok.com/"}
             ]
           },
           "长城": {
-            cty: [{name:"泰国",att:290.40,vol:240},{name:"澳大利亚",att:145.20,vol:120},{name:"马来西亚",att:95.04,vol:93}],
-            plt: [{name:"TikTok",att:280.50,vol:230},{name:"Facebook",att:150.10,vol:130},{name:"Instagram",att:100.04,vol:93}],
-            mdl: [{name:"Ora Good Cat",att:240.30,vol:210},{name:"Tank 300",att:180.20,vol:140},{name:"Haval H6",att:110.14,vol:103}],
+            cty: [{name:"泰国",att:310.40,vol:360},{name:"马来西亚",att:145.20,vol:175},{name:"印度尼西亚",att:119.51,vol:138}],
+            plt: [{name:"TikTok",att:295.10,vol:340},{name:"Facebook",att:165.40,vol:195},{name:"Instagram",att:114.61,vol:138}],
+            mdl: [{name:"Ora Good Cat",att:260.20,vol:300},{name:"Tank 300",att:195.40,vol:225},{name:"Haval H6",att:119.51,vol:148}],
             posts: [
-              {att:92.30,brand:"长城",country:"泰国",platform:"TikTok",model:"Ora Good Cat",tone:"正面",tag:"kol",title:"泰国欧拉好猫改装聚会与女性车主口碑分享",url:"https://www.tiktok.com/"}
+              {att:118.20,brand:"长城",country:"泰国",platform:"TikTok",model:"Ora Good Cat",tone:"正面",tag:"kol",title:"泰国车主分享欧拉好猫与坦克越野日常用车体验",url:"https://www.tiktok.com/"}
             ]
           },
           "上汽": {
-            cty: [{name:"泰国",att:185.20,vol:180},{name:"印度尼西亚",att:110.40,vol:112},{name:"澳大利亚",att:79.86,vol:80}],
-            plt: [{name:"TikTok",att:195.30,vol:190},{name:"Facebook",att:110.10,vol:105},{name:"Instagram",att:70.06,vol:77}],
-            mdl: [{name:"MG4 EV",att:190.40,vol:185},{name:"MG ZS",att:115.20,vol:110},{name:"MG Cyberster",att:69.86,vol:77}],
+            cty: [{name:"泰国",att:345.20,vol:275},{name:"印度尼西亚",att:185.40,vol:145},{name:"菲律宾",att:136.73,vol:108}],
+            plt: [{name:"TikTok",att:320.40,vol:250},{name:"Facebook",att:195.20,vol:155},{name:"Instagram",att:151.73,vol:123}],
+            mdl: [{name:"MG4 EV",att:295.40,vol:230},{name:"MG ZS",att:215.20,vol:170},{name:"MG Cyberster",att:156.73,vol:128}],
             posts: [
-              {att:64.20,brand:"上汽",country:"泰国",platform:"TikTok",model:"MG4 EV",tone:"正面",tag:"kol",title:"MG4 后驱钢炮操控实测与泰国充电网络体验",url:"https://www.tiktok.com/"}
+              {att:124.50,brand:"上汽",country:"泰国",platform:"TikTok",model:"MG4 EV",tone:"正面",tag:"kol",title:"MG4 操控与纯电续航泰国实测及车主社群互动",url:"https://www.tiktok.com/"}
             ]
           }
         },
         "中南美": {
           "比亚迪": {
-            cty: [{name:"巴西",att:4031.06,vol:695},{name:"萨尔瓦多",att:298.55,vol:6},{name:"哥伦比亚",att:78.00,vol:45},{name:"墨西哥",att:58.15,vol:77},{name:"阿根廷",att:48.01,vol:31},{name:"玻利维亚",att:43.99,vol:8}],
-            plt: [{name:"Instagram",att:3328.41,vol:397},{name:"TikTok",att:910.62,vol:163},{name:"YouTube",att:174.89,vol:95},{name:"Facebook",att:142.97,vol:41},{name:"X",att:59.41,vol:53}],
-            mdl: [{name:"比亚迪企业品牌",att:2426.29,vol:413},{name:"比亚迪品牌",att:830.63,vol:149},{name:"BYD Dolphin",att:635.00,vol:142},{name:"BYD Atto2",att:249.30,vol:23},{name:"BYD Seal",att:150.57,vol:17},{name:"Denza B5",att:129.73,vol:28}],
+            cty: [{name:"巴西",att:2840.20,vol:960},{name:"墨西哥",att:465.40,vol:175},{name:"哥伦比亚",att:215.30,vol:80},{name:"智利",att:148.35,vol:55}],
+            plt: [{name:"Instagram",att:2120.40,vol:720},{name:"TikTok",att:985.20,vol:340},{name:"YouTube",att:345.40,vol:125},{name:"Facebook",att:218.25,vol:85}],
+            mdl: [{name:"比亚迪企业品牌",att:1680.20,vol:580},{name:"BYD Dolphin",att:890.40,vol:310},{name:"BYD Song Plus",att:645.20,vol:220},{name:"BYD Seal",att:453.45,vol:160}],
             posts: [
-              {att:436.70,brand:"比亚迪",country:"巴西",platform:"TikTok",model:"比亚迪企业品牌",tone:"中性",tag:"kol",title:"巴西千万级顶流网红 Toguro 对比评测比亚迪与长城哈弗引发全网热议 (@multivideosbr)",url:"https://www.tiktok.com/@multivideosbr/video/7710783874376240385"},
-              {att:392.48,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"kol",title:"巴西顶流博主 Toguro 发文称“买了哈弗后打算再换一辆比亚迪”引发海量评论 (@toguro)",url:"https://www.instagram.com/reel/DgDPbIjPI1O/"},
-              {att:298.31,brand:"比亚迪",country:"萨尔瓦多",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"萨尔瓦多 CEAS Movement Club 线下运动社群跨界联名活动高热曝光 (@innova.sv)",url:"https://www.instagram.com/reel/DgDobAohDG5"},
-              {att:266.75,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"比亚迪品牌",tone:"中性",tag:"kol",title:"巴西车主趣味整活：比亚迪中控旋转大屏运行 GTA VI 画面走红 (@jaacksonv)",url:"https://www.instagram.com/reel/DgDOuD1xZBq"},
-              {att:265.12,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"不可能完成的任务？腾势 Denza B5 成功拖拽 180 吨波音 747 飞机极限挑战视频走红 (@autoesporte)",url:"https://www.instagram.com/reel/DgBI7T4R6mR/"},
-              {att:169.10,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"BYD Atto2",tone:"正面",tag:"pr",title:"Novo BYD ATTO 2 巴西重磅发布：起售价 149,900 雷亚尔，搭载 197 马力混动与太阳能车顶 (@falandodecarro)",url:"https://www.instagram.com/reel/DgC5j7ItsVd/"},
-              {att:149.95,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"BYD Dolphin",tone:"中性",tag:"pr",title:"新款比亚迪海豚（Dolphin）混动版现身巴西街头实拍路透 (@felipeferaoficial)",url:"https://www.instagram.com/reel/DgCdinSNglJ/"}
-            ]
-          },
-          "长安": {
-            cty: [{name:"智利",att:245.10,vol:68},{name:"墨西哥",att:195.40,vol:54},{name:"秘鲁",att:112.30,vol:36},{name:"哥伦比亚",att:104.26,vol:28}],
-            plt: [{name:"Instagram",att:380.20,vol:92},{name:"TikTok",att:185.40,vol:58},{name:"Facebook",att:65.10,vol:24},{name:"YouTube",att:26.36,vol:12}],
-            mdl: [{name:"Changan CS55 Plus",att:260.40,vol:72},{name:"Hunter皮卡",att:195.20,vol:54},{name:"UNI-T / UNI-K",att:120.30,vol:35},{name:"Deepal S07",att:81.16,vol:25}],
-            posts: [
-              {att:84.20,brand:"长安",country:"智利",platform:"Instagram",model:"Hunter皮卡",tone:"正面",tag:"pr",title:"长安 Hunter 增程皮卡智利矿区与安第斯山脉多路况实测",url:"https://www.instagram.com/"}
-            ]
-          },
-          "长城": {
-            cty: [{name:"巴西",att:1120.40,vol:245},{name:"智利",att:185.20,vol:54},{name:"墨西哥",att:173.48,vol:53}],
-            plt: [{name:"Instagram",att:890.20,vol:195},{name:"TikTok",att:410.30,vol:102},{name:"YouTube",att:178.58,vol:55}],
-            mdl: [{name:"Haval H6 GT",att:860.40,vol:190},{name:"Ora 03",att:380.20,vol:95},{name:"Tank 300",att:238.48,vol:67}],
-            posts: [
-              {att:310.20,brand:"长城",country:"巴西",platform:"Instagram",model:"Haval H6 GT",tone:"正面",tag:"kol",title:"巴西顶流网红对比 Haval H6 与比亚迪插混加速与油耗表现",url:"https://www.instagram.com/"}
+              {att:645.20,brand:"比亚迪",country:"巴西",platform:"Instagram",model:"BYD Dolphin",tone:"正面",tag:"kol",title:"巴西新能源车普及与比亚迪海豚/宋插混车主实测对比走红",url:"https://www.instagram.com/"}
             ]
           },
           "奇瑞": {
-            cty: [{name:"巴西",att:980.40,vol:280},{name:"智利",att:420.10,vol:125},{name:"墨西哥",att:401.22,vol:119}],
-            plt: [{name:"Instagram",att:1020.30,vol:290},{name:"TikTok",att:490.20,vol:145},{name:"Facebook",att:291.22,vol:89}],
-            mdl: [{name:"Tiggo 7 / 8 Pro",att:1120.40,vol:310},{name:"Omoda C5",att:410.20,vol:124},{name:"Tiggo 5x",att:271.12,vol:90}],
+            cty: [{name:"巴西",att:1920.40,vol:600},{name:"智利",att:645.20,vol:200},{name:"墨西哥",att:496.74,vol:160}],
+            plt: [{name:"Instagram",att:1640.20,vol:510},{name:"TikTok",att:890.40,vol:280},{name:"Facebook",att:531.74,vol:170}],
+            mdl: [{name:"Tiggo 7 / 8 Pro",att:1580.40,vol:495},{name:"Omoda C5",att:845.20,vol:265},{name:"Tiggo 5x",att:636.74,vol:200}],
             posts: [
-              {att:215.40,brand:"奇瑞",country:"巴西",platform:"Instagram",model:"Tiggo 7 Pro",tone:"正面",tag:"pr",title:"Caoa Chery Tiggo 7 Sport 巴西高性价比中型SUV销量榜单冲刺",url:"https://www.instagram.com/"}
+              {att:512.40,brand:"奇瑞",country:"巴西",platform:"Instagram",model:"Tiggo 7 / 8 Pro",tone:"正面",tag:"pr",title:"奇瑞瑞虎系列巴西市场销量与产品口碑持续走高",url:"https://www.instagram.com/"}
+            ]
+          },
+          "长安": {
+            cty: [{name:"智利",att:82.40,vol:135},{name:"墨西哥",att:68.20,vol:115},{name:"哥伦比亚",att:61.28,vol:105}],
+            plt: [{name:"Instagram",att:105.20,vol:175},{name:"TikTok",att:64.40,vol:110},{name:"Facebook",att:42.28,vol:70}],
+            mdl: [{name:"Changan CS55 Plus",att:92.40,vol:155},{name:"Hunter皮卡",att:68.20,vol:115},{name:"UNI-T",att:51.28,vol:85}],
+            posts: [
+              {att:48.60,brand:"长安",country:"智利",platform:"Instagram",model:"Changan CS55 Plus",tone:"正面",tag:"kol",title:"长安 SUV 与皮卡智利/墨西哥城市及山地驾驶体验分享",url:"https://www.instagram.com/"}
             ]
           },
           "吉利": {
-            cty: [{name:"墨西哥",att:490.20,vol:165},{name:"智利",att:245.10,vol:82},{name:"哥伦比亚",att:192.49,vol:59}],
-            plt: [{name:"Instagram",att:510.40,vol:160},{name:"TikTok",att:280.20,vol:98},{name:"Facebook",att:137.19,vol:48}],
-            mdl: [{name:"Geely Coolray",att:460.20,vol:152},{name:"Geely Starray",att:290.40,vol:94},{name:"Geometry C",att:177.19,vol:60}],
+            cty: [{name:"墨西哥",att:425.40,vol:230},{name:"智利",att:245.20,vol:130},{name:"哥伦比亚",att:182.08,vol:101}],
+            plt: [{name:"Instagram",att:445.20,vol:240},{name:"TikTok",att:245.40,vol:135},{name:"Facebook",att:162.08,vol:86}],
+            mdl: [{name:"Geely Coolray",att:410.40,vol:220},{name:"Geely Starray",att:265.20,vol:145},{name:"Geometry C",att:177.08,vol:96}],
             posts: [
-              {att:142.30,brand:"吉利",country:"墨西哥",platform:"Instagram",model:"Geely Starray",tone:"正面",tag:"pr",title:"吉利 Starray 墨西哥城科技感设计品鉴会",url:"https://www.instagram.com/"}
+              {att:165.30,brand:"吉利",country:"墨西哥",platform:"Instagram",model:"Geely Starray",tone:"正面",tag:"pr",title:"吉利 SUV 墨西哥市场新车品鉴与车主首批交付反馈",url:"https://www.instagram.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"巴西",att:580.40,vol:345},{name:"智利",att:145.20,vol:86},{name:"墨西哥",att:115.57,vol:70}],
+            plt: [{name:"Instagram",att:465.20,vol:275},{name:"TikTok",att:235.40,vol:140},{name:"YouTube",att:140.57,vol:86}],
+            mdl: [{name:"Haval H6",att:445.40,vol:265},{name:"Tank 300",att:245.20,vol:146},{name:"Ora 03",att:150.57,vol:90}],
+            posts: [
+              {att:210.40,brand:"长城",country:"巴西",platform:"Instagram",model:"Haval H6",tone:"正面",tag:"kol",title:"巴西车主对比 Haval H6 混动加速与空间表现引发讨论",url:"https://www.instagram.com/"}
             ]
           },
           "上汽": {
-            cty: [{name:"墨西哥",att:245.10,vol:45},{name:"智利",att:110.20,vol:20},{name:"秘鲁",att:73.00,vol:13}],
-            plt: [{name:"Instagram",att:230.40,vol:42},{name:"TikTok",att:120.20,vol:22},{name:"Facebook",att:77.70,vol:14}],
-            mdl: [{name:"MG5 / MG GT",att:220.40,vol:40},{name:"MG ZS",att:135.20,vol:24},{name:"MG4 EV",att:72.70,vol:14}],
+            cty: [{name:"墨西哥",att:125.40,vol:85},{name:"智利",att:97.52,vol:67}],
+            plt: [{name:"Instagram",att:120.20,vol:82},{name:"TikTok",att:102.72,vol:70}],
+            mdl: [{name:"MG5 / MG GT",att:118.40,vol:80},{name:"MG ZS",att:104.52,vol:72}],
             posts: [
-              {att:95.40,brand:"上汽",country:"墨西哥",platform:"Instagram",model:"MG GT",tone:"正面",tag:"pr",title:"MG 墨西哥市场周年庆与车友赛道日活动",url:"https://www.instagram.com/"}
+              {att:64.20,brand:"上汽",country:"墨西哥",platform:"Instagram",model:"MG5 / MG GT",tone:"正面",tag:"pr",title:"MG 墨西哥年轻车主社群活动与车型口碑分享",url:"https://www.instagram.com/"}
             ]
           }
         },
         "欧亚": {
-          "长安": {
-            cty: [{name:"俄罗斯",att:590.40,vol:380},{name:"哈萨克斯坦",att:185.20,vol:125},{name:"乌兹别克斯坦",att:113.25,vol:80}],
-            plt: [{name:"TikTok",att:380.20,vol:245},{name:"YouTube",att:260.40,vol:150},{name:"Instagram",att:248.25,vol:190}],
-            mdl: [{name:"UNI-K / UNI-T",att:390.40,vol:240},{name:"CS75 Plus",att:285.20,vol:190},{name:"Deepal S07",att:213.25,vol:155}],
-            posts: [{att:142.50,brand:"长安",country:"俄罗斯",platform:"YouTube",model:"UNI-K",tone:"正面",tag:"kol",title:"俄罗斯冬季冰雪路面长安 UNI-K 四驱系统与冷启动实测",url:"https://www.youtube.com/"}]
+          "吉利": {
+            cty: [{name:"俄罗斯",att:1280.40,vol:330},{name:"哈萨克斯坦",att:465.20,vol:120},{name:"乌兹别克斯坦",att:325.11,vol:85}],
+            plt: [{name:"TikTok",att:920.40,vol:235},{name:"YouTube",att:645.20,vol:170},{name:"Instagram",att:505.11,vol:130}],
+            mdl: [{name:"Geely Monjaro",att:945.40,vol:245},{name:"Geely Coolray",att:645.20,vol:165},{name:"Geely Atlas",att:480.11,vol:125}],
+            posts: [
+              {att:425.60,brand:"吉利",country:"俄罗斯",platform:"YouTube",model:"Geely Monjaro",tone:"正面",tag:"kol",title:"俄罗斯冬季路况下吉利星越 L / Monjaro 与 Coolray 车主评测高热",url:"https://www.youtube.com/"}
+            ]
+          },
+          "奇瑞": {
+            cty: [{name:"俄罗斯",att:1145.40,vol:248},{name:"哈萨克斯坦",att:445.20,vol:96},{name:"乌兹别克斯坦",att:314.66,vol:68}],
+            plt: [{name:"TikTok",att:845.20,vol:182},{name:"YouTube",att:580.40,vol:126},{name:"Instagram",att:479.66,vol:104}],
+            mdl: [{name:"Tiggo 8 Pro Max",att:890.40,vol:192},{name:"Tiggo 7 Pro Max",att:615.20,vol:134},{name:"奇瑞企业品牌",att:399.66,vol:86}],
+            posts: [
+              {att:368.40,brand:"奇瑞",country:"俄罗斯",platform:"YouTube",model:"Tiggo 8 Pro Max",tone:"正面",tag:"kol",title:"奇瑞瑞虎 8 系列欧亚市场四驱与寒冷天气用车体验分享",url:"https://www.youtube.com/"}
+            ]
           },
           "比亚迪": {
-            cty: [{name:"乌兹别克斯坦",att:780.40,vol:285},{name:"哈萨克斯坦",att:240.20,vol:92},{name:"俄罗斯",att:127.06,vol:50}],
-            plt: [{name:"Instagram",att:580.20,vol:210},{name:"TikTok",att:390.40,vol:145},{name:"YouTube",att:177.06,vol:72}],
-            mdl: [{name:"BYD Song Plus",att:560.40,vol:210},{name:"BYD Chazor",att:380.20,vol:140},{name:"比亚迪企业品牌",att:207.06,vol:77}],
-            posts: [{att:210.40,brand:"比亚迪",country:"乌兹别克斯坦",platform:"Instagram",model:"BYD Song Plus",tone:"正面",tag:"pr",title:"比亚迪乌兹别克斯坦本地化工厂交付与宋 Plus 车主口碑",url:"https://www.instagram.com/"}]
+            cty: [{name:"乌兹别克斯坦",att:945.40,vol:345},{name:"哈萨克斯坦",att:365.20,vol:132},{name:"俄罗斯",att:243.62,vol:88}],
+            plt: [{name:"Instagram",att:685.20,vol:248},{name:"TikTok",att:495.40,vol:180},{name:"YouTube",att:373.62,vol:137}],
+            mdl: [{name:"BYD Song Plus",att:720.40,vol:262},{name:"BYD Chazor",att:485.20,vol:176},{name:"比亚迪企业品牌",att:348.62,vol:127}],
+            posts: [
+              {att:285.40,brand:"比亚迪",country:"乌兹别克斯坦",platform:"Instagram",model:"BYD Song Plus",tone:"正面",tag:"pr",title:"中亚市场新能源交付与比亚迪混动车型口碑持续攀升",url:"https://www.instagram.com/"}
+            ]
+          },
+          "长安": {
+            cty: [{name:"俄罗斯",att:545.40,vol:542},{name:"哈萨克斯坦",att:185.20,vol:184},{name:"乌兹别克斯坦",att:116.14,vol:116}],
+            plt: [{name:"TikTok",att:365.20,vol:362},{name:"YouTube",att:265.40,vol:264},{name:"Instagram",att:216.14,vol:216}],
+            mdl: [{name:"UNI-K / UNI-T",att:385.40,vol:382},{name:"CS75 Plus",att:265.20,vol:264},{name:"Deepal S07",att:196.14,vol:196}],
+            posts: [
+              {att:168.50,brand:"长安",country:"俄罗斯",platform:"YouTube",model:"UNI-K / UNI-T",tone:"正面",tag:"kol",title:"欧亚区域长安 UNI 系列与 CS75 Plus 冰雪路面及日常驾驶实测",url:"https://www.youtube.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"俄罗斯",att:315.40,vol:192},{name:"哈萨克斯坦",att:178.17,vol:110}],
+            plt: [{name:"YouTube",att:215.20,vol:132},{name:"TikTok",att:165.40,vol:100},{name:"Instagram",att:112.97,vol:70}],
+            mdl: [{name:"Haval Jolion",att:245.40,vol:150},{name:"Tank 300/500",att:248.17,vol:152}],
+            posts: [
+              {att:112.40,brand:"长城",country:"俄罗斯",platform:"YouTube",model:"Tank 300/500",tone:"中性",tag:"kol",title:"欧亚市场哈弗与坦克越野车型长测与车主交流",url:"https://www.youtube.com/"}
+            ]
+          },
+          "上汽": {
+            cty: [{name:"俄罗斯",att:42.40,vol:26},{name:"哈萨克斯坦",att:29.96,vol:18}],
+            plt: [{name:"YouTube",att:38.20,vol:23},{name:"TikTok",att:34.16,vol:21}],
+            mdl: [{name:"MG ZS / HS",att:72.36,vol:44}],
+            posts: [
+              {att:25.40,brand:"上汽",country:"俄罗斯",platform:"YouTube",model:"MG ZS / HS",tone:"中性",tag:"pr",title:"名爵欧亚市场车型动态与车主评测",url:"https://www.youtube.com/"}
+            ]
           }
         },
         "欧洲": {
-          "长安": {
-            cty: [{name:"英国",att:310.40,vol:68},{name:"德国",att:215.20,vol:48},{name:"挪威",att:152.83,vol:40}],
-            plt: [{name:"YouTube",att:320.40,vol:62},{name:"Instagram",att:210.20,vol:54},{name:"X",att:147.83,vol:40}],
-            mdl: [{name:"Deepal S07",att:420.40,vol:92},{name:"Avatr 11/12",att:165.20,vol:38},{name:"长安企业品牌",att:92.83,vol:26}],
-            posts: [{att:185.40,brand:"长安",country:"英国",platform:"YouTube",model:"Deepal S07",tone:"正面",tag:"kol",title:"英国汽车媒体试驾 Deepal S07 欧洲版：设计与底盘调校超出预期",url:"https://www.youtube.com/"}]
-          },
           "比亚迪": {
-            cty: [{name:"英国",att:540.20,vol:420},{name:"德国",att:380.40,vol:310},{name:"荷兰",att:240.30,vol:210},{name:"法国",att:188.43,vol:203}],
-            plt: [{name:"X",att:490.20,vol:450},{name:"YouTube",att:410.40,vol:280},{name:"Instagram",att:448.73,vol:413}],
-            mdl: [{name:"BYD Sealion 7",att:480.20,vol:380},{name:"FangChengBao Ti7",att:420.40,vol:340},{name:"BYD Seal",att:448.73,vol:423}],
-            posts: [{att:240.30,brand:"比亚迪",country:"荷兰",platform:"X",model:"FangChengBao Ti7",tone:"负面",tag:"noise",title:"【知识产权诉讼】荷兰法院就捷豹路虎起诉比亚迪 Ti7 侵权卫士设计案进行证据审查",url:"https://x.com/"}]
+            cty: [{name:"英国",att:1280.40,vol:760},{name:"德国",att:945.20,vol:560},{name:"荷兰",att:685.40,vol:410},{name:"法国/其他",att:565.39,vol:353}],
+            plt: [{name:"X",att:1320.20,vol:790},{name:"YouTube",att:1120.40,vol:670},{name:"Instagram",att:1035.79,vol:623}],
+            mdl: [{name:"BYD Sealion 7",att:1380.40,vol:820},{name:"BYD Seal",att:1145.20,vol:690},{name:"比亚迪企业品牌",att:950.79,vol:573}],
+            posts: [
+              {att:540.30,brand:"比亚迪",country:"英国",platform:"YouTube",model:"BYD Sealion 7",tone:"正面",tag:"kol",title:"欧洲媒体深度试驾 BYD Sealion 7 与 Seal，关注纯电续航与智驾体验",url:"https://www.youtube.com/"}
+            ]
+          },
+          "奇瑞": {
+            cty: [{name:"英国",att:620.40,vol:515},{name:"德国",att:415.20,vol:345},{name:"西班牙/意大利",att:371.42,vol:313}],
+            plt: [{name:"TikTok",att:540.20,vol:450},{name:"YouTube",att:465.40,vol:390},{name:"Instagram",att:401.42,vol:333}],
+            mdl: [{name:"Omoda 5 / E5",att:645.40,vol:535},{name:"Jaecoo 7",att:485.20,vol:405},{name:"Tiggo 8",att:276.42,vol:233}],
+            posts: [
+              {att:268.40,brand:"奇瑞",country:"英国",platform:"TikTok",model:"Omoda 5 / E5",tone:"正面",tag:"pr",title:"Omoda 与 Jaecoo 欧洲市场上市及试驾体验热度持续发酵",url:"https://www.tiktok.com/"}
+            ]
+          },
+          "吉利": {
+            cty: [{name:"英国",att:345.20,vol:265},{name:"德国",att:245.40,vol:190},{name:"瑞典/挪威",att:185.53,vol:144}],
+            plt: [{name:"YouTube",att:310.40,vol:240},{name:"X",att:245.20,vol:190},{name:"Instagram",att:220.53,vol:169}],
+            mdl: [{name:"Geely EX5 / E5",att:365.40,vol:280},{name:"Polestar / Volvo关联",att:245.20,vol:190},{name:"吉利企业品牌",att:165.53,vol:129}],
+            posts: [
+              {att:154.20,brand:"吉利",country:"英国",platform:"YouTube",model:"Geely EX5 / E5",tone:"正面",tag:"kol",title:"欧洲纯电 SUV 市场对比与吉利新能源车型体验反馈",url:"https://www.youtube.com/"}
+            ]
+          },
+          "上汽": {
+            cty: [{name:"英国",att:285.40,vol:320},{name:"德国/法国",att:255.80,vol:294}],
+            plt: [{name:"YouTube",att:220.20,vol:250},{name:"X",att:175.40,vol:198},{name:"Instagram",att:145.60,vol:166}],
+            mdl: [{name:"MG4 EV",att:310.40,vol:350},{name:"MG HS",att:230.80,vol:264}],
+            posts: [
+              {att:118.40,brand:"上汽",country:"英国",platform:"YouTube",model:"MG4 EV",tone:"正面",tag:"kol",title:"英国电动车车主与媒体对 MG4 性价比与驾驶感受的讨论",url:"https://www.youtube.com/"}
+            ]
+          },
+          "长安": {
+            cty: [{name:"英国",att:195.40,vol:220},{name:"德国",att:125.20,vol:140},{name:"挪威/其他",att:90.70,vol:102}],
+            plt: [{name:"YouTube",att:165.40,vol:185},{name:"Instagram",att:135.20,vol:152},{name:"X",att:110.70,vol:125}],
+            mdl: [{name:"Deepal S07",att:235.40,vol:265},{name:"Avatr 11/12",att:175.90,vol:197}],
+            posts: [
+              {att:96.40,brand:"长安",country:"英国",platform:"YouTube",model:"Deepal S07",tone:"正面",tag:"kol",title:"Deepal S07 欧洲试驾反馈与长安欧洲品牌布局关注度上升",url:"https://www.youtube.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"德国",att:155.40,vol:82},{name:"英国/其他",att:122.48,vol:66}],
+            plt: [{name:"YouTube",att:125.20,vol:66},{name:"Instagram",att:152.68,vol:82}],
+            mdl: [{name:"Ora 03",att:165.40,vol:88},{name:"Wey / Tank",att:112.48,vol:60}],
+            posts: [
+              {att:74.20,brand:"长城",country:"德国",platform:"YouTube",model:"Ora 03",tone:"中性",tag:"pr",title:"长城欧拉与魏牌欧洲市场车型动态与评测",url:"https://www.youtube.com/"}
+            ]
           }
         },
         "其他": {
-          "长安": {
-            cty: [{name:"印度/南亚其他",att:52.40,vol:95},{name:"北美/日韩",att:34.21,vol:76}],
-            plt: [{name:"X",att:42.10,vol:85},{name:"YouTube",att:28.30,vol:46},{name:"Instagram",att:16.21,vol:40}],
-            mdl: [{name:"长安企业品牌",att:54.20,vol:110},{name:"阿维塔",att:32.41,vol:61}],
-            posts: [{att:24.50,brand:"长安",country:"其他",platform:"X",model:"长安企业品牌",tone:"中性",tag:"pr",title:"中国车企智能化技术出海与长安海外研发中心动态",url:"https://x.com/"}]
+          "上汽": {
+            cty: [{name:"印度/南亚其他",att:3240.40,vol:535},{name:"其他区域",att:1311.38,vol:220}],
+            plt: [{name:"Instagram",att:1980.20,vol:330},{name:"YouTube",att:1420.40,vol:235},{name:"X",att:1151.18,vol:190}],
+            mdl: [{name:"MG Windsor / Comet",att:2980.40,vol:490},{name:"名爵企业品牌",att:1571.38,vol:265}],
+            posts: [
+              {att:1120.40,brand:"上汽",country:"印度/南亚其他",platform:"Instagram",model:"MG Windsor / Comet",tone:"正面",tag:"pr",title:"印度新能源车型交付与市场表现相关高热报道",url:"https://www.instagram.com/"}
+            ]
           },
           "比亚迪": {
-            cty: [{name:"印度",att:3120.40,vol:820},{name:"日本/韩国",att:1420.30,vol:410},{name:"北美其他",att:883.25,vol:307}],
-            plt: [{name:"Instagram",att:2640.20,vol:680},{name:"YouTube",att:1620.40,vol:440},{name:"X",att:1163.35,vol:417}],
-            mdl: [{name:"BYD Sealion 7",att:2410.20,vol:640},{name:"BYD Atto 3",att:1820.40,vol:510},{name:"比亚迪企业品牌",att:1193.35,vol:387}],
-            posts: [{att:980.40,brand:"比亚迪",country:"印度",platform:"Instagram",model:"BYD Sealion 7",tone:"正面",tag:"pr",title:"比亚迪印度市场纯电 SUV 交付与快充网络扩张报道",url:"https://www.instagram.com/"}]
+            cty: [{name:"印度/南亚其他",att:1850.40,vol:1220},{name:"其他区域",att:1292.97,vol:853}],
+            plt: [{name:"Instagram",att:1280.20,vol:840},{name:"YouTube",att:980.40,vol:650},{name:"X",att:882.77,vol:583}],
+            mdl: [{name:"BYD Sealion 7",att:1420.40,vol:940},{name:"BYD Atto 3",att:1722.97,vol:1133}],
+            posts: [
+              {att:640.20,brand:"比亚迪",country:"印度/南亚其他",platform:"YouTube",model:"BYD Sealion 7",tone:"正面",tag:"pr",title:"非五大主战区（其他）比亚迪纯电车型传播动态",url:"https://www.youtube.com/"}
+            ]
+          },
+          "长安": {
+            cty: [{name:"南亚/其他",att:92.40,vol:202},{name:"其他区域",att:68.93,vol:150}],
+            plt: [{name:"X",att:72.20,vol:158},{name:"YouTube",att:52.40,vol:114},{name:"Instagram",att:36.73,vol:80}],
+            mdl: [{name:"长安企业品牌",att:102.40,vol:222},{name:"阿维塔",att:58.93,vol:130}],
+            posts: [
+              {att:38.50,brand:"长安",country:"南亚/其他",platform:"X",model:"长安企业品牌",tone:"中性",tag:"pr",title:"长安海外品牌与智能化技术其他区域传播动态",url:"https://x.com/"}
+            ]
+          },
+          "吉利": {
+            cty: [{name:"其他区域",att:802.89,vol:548}],
+            plt: [{name:"YouTube",att:340.20,vol:232},{name:"Instagram",att:260.40,vol:178},{name:"X",att:202.29,vol:138}],
+            mdl: [{name:"吉利企业品牌",att:802.89,vol:548}],
+            posts: [
+              {att:215.40,brand:"吉利",country:"其他区域",platform:"YouTube",model:"吉利企业品牌",tone:"中性",tag:"pr",title:"吉利其他区域品牌动态",url:"https://www.youtube.com/"}
+            ]
+          },
+          "奇瑞": {
+            cty: [{name:"其他区域",att:512.06,vol:2378}],
+            plt: [{name:"TikTok",att:240.20,vol:1110},{name:"Instagram",att:271.86,vol:1268}],
+            mdl: [{name:"奇瑞企业品牌",att:512.06,vol:2378}],
+            posts: [
+              {att:145.20,brand:"奇瑞",country:"其他区域",platform:"Instagram",model:"奇瑞企业品牌",tone:"中性",tag:"pr",title:"奇瑞其他区域声量与传播动态",url:"https://www.instagram.com/"}
+            ]
+          },
+          "长城": {
+            cty: [{name:"其他区域",att:145.56,vol:212}],
+            plt: [{name:"Instagram",att:82.40,vol:120},{name:"YouTube",att:63.16,vol:92}],
+            mdl: [{name:"长城企业品牌",att:145.56,vol:212}],
+            posts: [
+              {att:52.30,brand:"长城",country:"其他区域",platform:"Instagram",model:"长城企业品牌",tone:"中性",tag:"pr",title:"长城其他区域传播动态",url:"https://www.instagram.com/"}
+            ]
           }
         }
       }
     };
-
-    let APP_DATA = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
 
     // 五大海外区域白名单（仅用于模块二重点异动专项归因诊断，排除“其他”区域）
     const FIVE_OVERSEAS_REGIONS = ["中东非", "东南亚", "中南美", "欧亚", "欧洲"];
@@ -526,51 +608,6 @@
     let dynamicSpotlightsCache = [];
 
     let charts = { country: null, platform: null, model: null };
-
-    // =========================================================================
-    // 自动加载同目录 ./data.json 并刷新看板
-    // =========================================================================
-    async function loadExternalDataJson() {
-      try {
-        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) {
-          return false;
-        }
-        const json = await res.json();
-        if (!json || !json.matrix || !json.details) {
-          return false;
-        }
-
-        APP_DATA = {
-          ...JSON.parse(JSON.stringify(DEFAULT_APP_DATA)),
-          ...json,
-          regions: Array.isArray(json.regions) && json.regions.length ? json.regions : DEFAULT_APP_DATA.regions,
-          brands: Array.isArray(json.brands) && json.brands.length ? json.brands : DEFAULT_APP_DATA.brands,
-          matrix: {
-            att: json.matrix.att || DEFAULT_APP_DATA.matrix.att,
-            vol: json.matrix.vol || DEFAULT_APP_DATA.matrix.vol,
-            pos: json.matrix.pos || DEFAULT_APP_DATA.matrix.pos
-          },
-          details: json.details,
-          isCustomUpload: true,
-          updatedAt: json.updatedAt || new Date().toISOString()
-        };
-
-        if (!APP_DATA.regions.includes(selectedRegion)) {
-          selectedRegion = APP_DATA.regions[0] || '中东非';
-        }
-        if (!APP_DATA.brands.includes(selectedBrand)) {
-          selectedBrand = APP_DATA.brands[0] || '长安';
-        }
-
-        renderAll();
-        setSyncStatus('synced', `已加载最新数据：${APP_DATA.dateLabel || 'data.json'}`);
-        return true;
-      } catch (err) {
-        console.warn('未加载外部 data.json，继续使用内置基准数据:', err);
-        return false;
-      }
-    }
 
     // =========================================================================
     // 2. 动态焦点算法：保留“中东非 · 长安”，其余焦点仅从五大海外区域自动筛选（排除“其他”）
@@ -668,8 +705,7 @@
     // =========================================================================
     // 3. 初始化与渲染函数
     // =========================================================================
-    function renderAll() {
-      document.getElementById('dateBadge').textContent = APP_DATA.dateLabel || DEFAULT_APP_DATA.dateLabel;
+    function init() {
       dynamicSpotlightsCache = computeDynamicSpotlights();
       renderKPICards();
       renderMatrixTable();
@@ -878,7 +914,7 @@
       const dynSummaryText = dynList.map(d => `${d.region}${d.brand}`).join(' & ');
       document.getElementById('spotlightTitle').innerHTML = `
         <span class="w-1.5 h-4 bg-amber-500 rounded-full"></span>
-        二、 重点异动专项归因诊断（中东非长安${dynSummaryText ? ' & ' + dynSummaryText : ''}）
+        二、 重点异动专项归因诊断（中东非长安${dynSummaryText ? ' &amp; ' + dynSummaryText : ''}）
       `;
       document.getElementById('spotlightModeTag').textContent = APP_DATA.isCustomUpload
         ? "已从五大海外区域自动识别焦点（已排除“其他”）"
@@ -887,7 +923,7 @@
       const meaAtt = APP_DATA.matrix.att["中东非"]?.["长安"] || 0;
       const meaVol = APP_DATA.matrix.vol["中东非"]?.["长安"] || 0;
       const meaDetail = APP_DATA.details["中东非"]?.["长安"];
-      const meaTopCty = meaDetail?.cty?.slice(0, 3).map(x => `${x.name}(${Number(x.att).toFixed(1)})`).join('、') || '南非、K国、沙特';
+      const meaTopCty = meaDetail?.cty?.slice(0, 3).map(x => `${x.name}(${Number(x.att).toFixed(1)})`).join('、') || '尼日利亚、卡塔尔、沙特';
       const meaPosts = (meaDetail?.posts || []).slice(0, 3);
 
       const meaPostsHtml = meaPosts.length > 0
@@ -1134,7 +1170,7 @@
     }
 
     // =========================================================================
-    // 4. 本地上传任意《五大海外数据明细.xlsx / .csv》自动聚合引擎 + 云端同步
+    // 4. 本地上传任意《五大海外数据明细.xlsx / .csv》自动聚合引擎
     // =========================================================================
     function classifyPostTag(title, tone) {
       const t = String(title || '').toLowerCase();
@@ -1144,37 +1180,13 @@
       return 'pr';
     }
 
-    // Firestore 文档体积安全裁剪（确保不超过 1MB 单文档上限）
-    function sanitizeForCloud(payloadObj) {
-      const copy = JSON.parse(JSON.stringify(payloadObj));
-      Object.keys(copy.details || {}).forEach(r => {
-        Object.keys(copy.details[r] || {}).forEach(b => {
-          const d = copy.details[r][b];
-          if (d && Array.isArray(d.posts)) {
-            d.posts = d.posts.slice(0, 8).map(p => ({
-              att: Number(p.att) || 0,
-              brand: String(p.brand || '').slice(0, 20),
-              country: String(p.country || '').slice(0, 30),
-              platform: String(p.platform || '').slice(0, 25),
-              model: String(p.model || '').slice(0, 40),
-              tone: String(p.tone || '中性').slice(0, 10),
-              tag: String(p.tag || 'pr').slice(0, 12),
-              title: String(p.title || '').slice(0, 130),
-              url: String(p.url || '').slice(0, 240)
-            }));
-          }
-        });
-      });
-      return copy;
-    }
-
     function handleFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
       showToast('正在本地解析 Excel 数据，请稍候...');
 
       const reader = new FileReader();
-      reader.onload = async function(e) {
+      reader.onload = function(e) {
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
@@ -1252,22 +1264,12 @@
 
           APP_DATA.dateLabel = `${file.name.replace(/\.(xlsx|xls|csv)$/i,'')}（共 ${rows.length.toLocaleString()} 条）`;
           APP_DATA.isCustomUpload = true;
-          APP_DATA.updatedAt = new Date().toISOString();
           APP_DATA.matrix = { att: attMap, vol: volMap, pos: posPctMap };
           APP_DATA.details = detailMap;
 
-          renderAll();
-
-          if (typeof window.publishReportToCloud === 'function') {
-            const ok = await window.publishReportToCloud(APP_DATA);
-            if (ok) {
-              showToast(`✅ 已导入 ${rows.length.toLocaleString()} 条数据并同步至云端，其他访问者将实时看到最新看板！`);
-            } else {
-              showToast(`⚠️ 已导入 ${rows.length.toLocaleString()} 条数据，但云端写入未完成，请稍后重试`);
-            }
-          } else {
-            showToast(`成功导入 ${rows.length.toLocaleString()} 条数据，五大海外区域焦点已刷新！`);
-          }
+          document.getElementById('dateBadge').textContent = APP_DATA.dateLabel;
+          init();
+          showToast(`成功导入 ${rows.length.toLocaleString()} 条数据，五大海外区域焦点已刷新！`);
         } catch (err) {
           console.error(err);
           showToast('解析失败，请确认表头包含：区域、车企、国家、来源、车型、调性、传播关注度');
@@ -1277,41 +1279,8 @@
     }
 
     // =========================================================================
-    // 5. 复制看板链接 & 一键复制日报文字摘要
+    // 5. 一键复制日报文字摘要（同步五大海外区域动态焦点与原文链接）
     // =========================================================================
-    function copyTextFallback(text, successMsg) {
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => {
-          showToast(successMsg);
-        }).catch(() => {
-          execCopy(text, successMsg);
-        });
-      } else {
-        execCopy(text, successMsg);
-      }
-    }
-
-    function execCopy(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (e) {
-        showToast('复制失败，请手动复制地址栏链接');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function copyShareLink() {
-      const shareUrl = window.location.href;
-      copyTextFallback(shareUrl, '🔗 看板链接已复制！发给他人打开即可实时同步查看');
-    }
-
     function copyDailyBrief() {
       const m = APP_DATA.matrix;
       const meaAtt = m.att["中东非"]?.["长安"] || 0;
@@ -1330,157 +1299,39 @@
    - 焦点引爆：${meaTopPost ? meaTopPost.title : '正向产品口碑与社交猎奇围观双轮驱动'}${meaLinkStr}
 ${dynLines}`;
 
-      copyTextFallback(text, '✅ 日报归因分析文案已复制到剪贴板！');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('✅ 日报归因分析文案已复制到剪贴板！');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('✅ 日报归因分析文案已复制到剪贴板！');
+      } catch (e) {
+        showToast('❌ 复制失败，请手动复制');
+      }
+      document.body.removeChild(ta);
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('opacity-0');
-      setTimeout(() => el.classList.add('opacity-0'), 3200);
+      setTimeout(() => el.classList.add('opacity-0'), 3000);
     }
 
-    function setSyncStatus(statusType, labelText) {
-      const badge = document.getElementById('syncStatusBadge');
-      if (!badge) return;
-      if (statusType === 'synced') {
-        badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-medium flex items-center gap-1";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${labelText}</span>`;
-      } else if (statusType === 'syncing') {
-        badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-700/60 font-medium flex items-center gap-1";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>${labelText}</span>`;
-      } else {
-        badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-medium flex items-center gap-1";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>${labelText}</span>`;
-      }
-    }
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      renderAll();
-      await loadExternalDataJson();
-    });
-  </script>
-
-  <!-- Firebase 实时云端同步模块：任何人打开页面实时订阅最新日报，导入新 Excel 后自动推送至云端 -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let reportDocRef = null;
-    let isFirstSnapshot = true;
-
-    async function initCloudSync() {
-      try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          setSyncStatus('offline', '本地预览模式');
-          return;
-        }
-
-        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'changan-overseas-daily';
-        const firebaseConfig = JSON.parse(__firebase_config);
-
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        // 严格先完成认证再访问 Firestore
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        currentUser = auth.currentUser;
-        if (!currentUser) {
-          setSyncStatus('offline', '未登录云端');
-          return;
-        }
-
-        // 公共共享路径：所有打开此看板的用户读取并同步同一份最新日报文档
-        reportDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'changan_daily_reports', 'latest_report');
-
-        const existingSnap = await getDoc(reportDocRef);
-        if (!existingSnap.exists()) {
-          // 首次初始化时写入默认 2026-11-22 基准数据
-          await setDoc(reportDocRef, {
-            report: sanitizeForCloud(DEFAULT_APP_DATA),
-            updatedAt: new Date().toISOString(),
-            updatedBy: currentUser.uid
-          });
-        }
-
-        setSyncStatus('synced', '云端实时同步已开启');
-
-        // 实时监听云端日报更新：当有人上传新 Excel 时，其他在线用户自动收到最新数据
-        onSnapshot(
-          reportDocRef,
-          (snap) => {
-            if (!snap.exists()) return;
-            const data = snap.data();
-            if (data && data.report) {
-              const incoming = data.report;
-              const prevUpdatedAt = APP_DATA.updatedAt || '';
-              const nextUpdatedAt = incoming.updatedAt || data.updatedAt || '';
-
-              APP_DATA = {
-                ...JSON.parse(JSON.stringify(DEFAULT_APP_DATA)),
-                ...incoming,
-                matrix: incoming.matrix || DEFAULT_APP_DATA.matrix,
-                details: incoming.details || DEFAULT_APP_DATA.details,
-                regions: incoming.regions || DEFAULT_APP_DATA.regions,
-                brands: incoming.brands || DEFAULT_APP_DATA.brands
-              };
-
-              renderAll();
-              setSyncStatus('synced', '云端实时同步已开启');
-
-              if (!isFirstSnapshot && nextUpdatedAt && nextUpdatedAt !== prevUpdatedAt) {
-                showToast(`🔄 检测到云端日报已更新：${APP_DATA.dateLabel}`);
-              }
-              isFirstSnapshot = false;
-            }
-          },
-          (err) => {
-            console.error('Firestore onSnapshot error:', err);
-            setSyncStatus('offline', '云端监听异常');
-          }
-        );
-      } catch (err) {
-        console.error('Firebase init failed:', err);
-        setSyncStatus('offline', '离线/单机模式');
-      }
-    }
-
-    // 暴露给本地 Excel 上传调用的云端发布方法
-    window.publishReportToCloud = async function(latestReportData) {
-      try {
-        if (!db || !auth?.currentUser || !reportDocRef) return false;
-        setSyncStatus('syncing', '正在同步至云端...');
-        const safePayload = sanitizeForCloud({
-          ...latestReportData,
-          updatedAt: new Date().toISOString()
-        });
-        await setDoc(reportDocRef, {
-          report: safePayload,
-          updatedAt: safePayload.updatedAt,
-          updatedBy: auth.currentUser.uid
-        });
-        setSyncStatus('synced', '云端实时同步已开启');
-        return true;
-      } catch (err) {
-        console.error('Publish report to cloud failed:', err);
-        setSyncStatus('offline', '同步失败');
-        return false;
-      }
-    };
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initCloudSync();
-    });
+    window.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
