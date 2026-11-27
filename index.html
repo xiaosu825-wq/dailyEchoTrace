@@ -365,7 +365,7 @@
               {att:1600.00,brand:"比亚迪",country:"越南",platform:"TikTok",model:"FangChengBao Tai9",tone:"中性",tag:"pr",title:"比亚迪方程豹钛9（Fangchengbao Titanium 9）实车硬派外观与科技配置展示 (@thinhkoy999)",url:"https://www.tiktok.com/@thinhkoy999/video/7710950289792175367"},
               {att:453.60,brand:"比亚迪",country:"越南",platform:"TikTok",model:"比亚迪企业品牌",tone:"正面",tag:"kol",title:"比亚迪——中国电动汽车与动力电池领域的科技巨头深度解析 (@VAMT®)",url:"https://www.tiktok.com/@vamt25/video/7710924829242772744"},
               {att:106.85,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"BYD Atto1",tone:"中性",tag:"promo",title:"印尼加鲁特AIO Store 11月特惠活动：消费抽奖赢取比亚迪电动车与家电好礼 (@yovieagustina)",url:"https://www.instagram.com/reel/Df_6Z1mTH_d"},
-              {att:82.28,brand:"比亚迪",country:"泰国",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"第52届泰国国王杯足球赛圆满落幕，泰国国家队第17次夺冠（比亚迪赞助体育赛事曝光 @changsuek）",url:"https://www.instagram.com/reel/DgAE5cpHGFo"},
+              {att:82.28,brand:"比亚迪",country:"泰国",platform:"Instagram",model:"比亚迪企业品牌",tone:"中性",tag:"pr",title:"第52届泰国国王杯足球赛圆满落幕，泰国国家队第17次夺冠（比亚迪赞助体育赛事曝光 @changsuek)",url:"https://www.instagram.com/reel/DgAE5cpHGFo"},
               {att:79.30,brand:"比亚迪",country:"印度尼西亚",platform:"TikTok",model:"BYD Datang",tone:"负面",tag:"noise",title:"【投资环境争议】西爪哇省苏邦比亚迪工厂遭当地部分社会组织干扰，引发印尼投资环境担忧 (@dailyclips_in)",url:"https://www.tiktok.com/@dailyclips_in/video/7710887269682400530"},
               {att:53.49,brand:"比亚迪",country:"印度尼西亚",platform:"Instagram",model:"比亚迪品牌",tone:"中性",tag:"pr",title:"BYD Atto 2 正式登陆印尼市场：相比全球版升级后轮驱动与五连杆后悬架 (@ber.kendara)",url:"https://www.instagram.com/p/Df_eobek6Vk"}
             ]
@@ -526,6 +526,51 @@
     let dynamicSpotlightsCache = [];
 
     let charts = { country: null, platform: null, model: null };
+
+    // =========================================================================
+    // 自动加载同目录 ./data.json 并刷新看板
+    // =========================================================================
+    async function loadExternalDataJson() {
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) {
+          return false;
+        }
+        const json = await res.json();
+        if (!json || !json.matrix || !json.details) {
+          return false;
+        }
+
+        APP_DATA = {
+          ...JSON.parse(JSON.stringify(DEFAULT_APP_DATA)),
+          ...json,
+          regions: Array.isArray(json.regions) && json.regions.length ? json.regions : DEFAULT_APP_DATA.regions,
+          brands: Array.isArray(json.brands) && json.brands.length ? json.brands : DEFAULT_APP_DATA.brands,
+          matrix: {
+            att: json.matrix.att || DEFAULT_APP_DATA.matrix.att,
+            vol: json.matrix.vol || DEFAULT_APP_DATA.matrix.vol,
+            pos: json.matrix.pos || DEFAULT_APP_DATA.matrix.pos
+          },
+          details: json.details,
+          isCustomUpload: true,
+          updatedAt: json.updatedAt || new Date().toISOString()
+        };
+
+        if (!APP_DATA.regions.includes(selectedRegion)) {
+          selectedRegion = APP_DATA.regions[0] || '中东非';
+        }
+        if (!APP_DATA.brands.includes(selectedBrand)) {
+          selectedBrand = APP_DATA.brands[0] || '长安';
+        }
+
+        renderAll();
+        setSyncStatus('synced', `已加载最新数据：${APP_DATA.dateLabel || 'data.json'}`);
+        return true;
+      } catch (err) {
+        console.warn('未加载外部 data.json，继续使用内置基准数据:', err);
+        return false;
+      }
+    }
 
     // =========================================================================
     // 2. 动态焦点算法：保留“中东非 · 长安”，其余焦点仅从五大海外区域自动筛选（排除“其他”）
@@ -1310,8 +1355,9 @@ ${dynLines}`;
       }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       renderAll();
+      await loadExternalDataJson();
     });
   </script>
 
